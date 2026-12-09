@@ -135,7 +135,7 @@ $('secret').onkeydown=e=>{if(e.key==='Enter'||e.keyCode===13){e.preventDefault()
 
 /* ---------- Screen 2: ball with perspective camera ---------- */
 const cv=$('cv'),ctx=cv.getContext('2d');
-let size=520,H=520,dpr=1,zoom=window.innerWidth<600?1.25:1.45;
+let size=520,H=520,dpr=1,zoom=window.innerWidth<600?0.95:1.1;
 const CAMS=[['Standard',3],['Close',2.1],['Wide',4.6]];
 let camIdx=0,camD=3,follow=true,followIdx=-1,fx=true;
 function resize(){
@@ -146,7 +146,7 @@ function resize(){
 }
 addEventListener('resize',resize);
 $('zoomIn').onclick=()=>{zoom=Math.min(2.4,+(zoom+.15).toFixed(2))};
-$('zoomOut').onclick=()=>{zoom=Math.max(.8,+(zoom-.15).toFixed(2))};
+$('zoomOut').onclick=()=>{zoom=Math.max(.6,+(zoom-.15).toFixed(2))};
 $('camBtn').onclick=()=>{
   camIdx=(camIdx+1)%CAMS.length;camD=CAMS[camIdx][1];
   $('camBtn').textContent='🎥 View: '+CAMS[camIdx][0];
@@ -258,4 +258,4 @@ function drawTrail(dt){
     ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.1,p.r*1.4*Math.pow(p.life,3)),0,6.283);ctx.fill();
   });
   ctx.globalCompositeOperation='source-over';
-  }
+}
