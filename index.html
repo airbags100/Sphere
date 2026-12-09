@@ -1,115 +1,57 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8">
+<html lang="en"><head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>New Year Sphere</title>
-<style>
-:root{--bg:#060913;--panel:#0f1626;--line:#1e293b;--mut:#94a3b8;--acc:#00e5ff;--gold:#ffd000;--lime:#00e676}
-*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:#f8fafc;font-family:system-ui,sans-serif;min-height:100vh}
-header{background:var(--panel);border-bottom:2px solid var(--line);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-h1{font-size:1.15rem;font-weight:900;background:linear-gradient(90deg,#ffd000,#00e5ff,#00e676);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-button,input{font:inherit;font-weight:700;font-size:.85rem;border-radius:10px;border:2px solid #334155;padding:8px 12px;background:#1e293b;color:#fff}
-button{cursor:pointer}button:hover:not(:disabled){border-color:#38bdf8}button:disabled{opacity:.4;cursor:not-allowed}
-button.gold{background:linear-gradient(135deg,#eab308,#f59e0b);color:#090d16;border-color:#fde047;font-weight:900}
-input{background:#060913;width:100%;outline:none;user-select:text;-webkit-user-select:text}input:focus{border-color:var(--gold)}
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:14px;max-width:1300px;margin:auto}
-@media(max-width:900px){.wrap{grid-template-columns:1fr}}
-.panel{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.title{font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.7px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:6px}
-.row{display:flex;gap:8px}.row button{flex:1}
-.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
-.hud div{background:#060913;border:1px solid var(--line);border-radius:10px;padding:6px}
-.hud b{display:block;font-size:1.15rem;color:var(--acc)}.hud small{font-size:.62rem;color:var(--mut);text-transform:uppercase}
+<link rel="stylesheet" href="style.css">
+<script>
+function nyBanner(msg){
+  var b=document.createElement('div');
+  b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#b91c1c;color:#fff;padding:8px 12px;font:700 13px system-ui';
+  b.textContent=msg;(document.body||document.documentElement).appendChild(b);
+}
+window.addEventListener('error',function(e){
+  if(e.target&&e.target!==window)return;
+  nyBanner('Error: '+e.message+' (line '+e.lineno+')');
+});
+</script>
+</head><body>
 
-/* Countdown ticker with hue-cycling twinkle stars */
-#cdBox{position:relative;margin:8px;background:#060913;border:2px solid #ff5fb0;border-radius:14px;padding:10px;text-align:center;animation:hueBox 14s linear infinite}
-#sparkles{position:absolute;inset:-4px;pointer-events:none}
-.sp{position:absolute;translate:-50% -50%;color:#ff5fb0;text-shadow:0 0 6px currentColor,0 0 14px currentColor;opacity:0;animation:twinkle 2.4s ease-in-out infinite,hue 14s linear infinite}
-@keyframes twinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0deg)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
-@keyframes hue{
- 0%{color:#ff5fb0}14%{color:#a855f7}28%{color:#ef4444}42%{color:#3b82f6}
- 57%{color:#22c55e}71%{color:#f97316}85%{color:#facc15}100%{color:#ff5fb0}}
-@keyframes hueBox{
- 0%{border-color:#ff5fb0;box-shadow:0 0 14px #ff5fb055}
- 14%{border-color:#a855f7;box-shadow:0 0 14px #a855f755}
- 28%{border-color:#ef4444;box-shadow:0 0 14px #ef444455}
- 42%{border-color:#3b82f6;box-shadow:0 0 14px #3b82f655}
- 57%{border-color:#22c55e;box-shadow:0 0 14px #22c55e55}
- 71%{border-color:#f97316;box-shadow:0 0 14px #f9731655}
- 85%{border-color:#facc15;box-shadow:0 0 14px #facc1555}
- 100%{border-color:#ff5fb0;box-shadow:0 0 14px #ff5fb055}}
-@media (prefers-reduced-motion:reduce){.sp{animation:none;opacity:.7}#cdBox{animation:none}}
-#cdTitle{font-size:.8rem;font-weight:900;color:var(--gold);text-transform:uppercase;letter-spacing:.7px}
-#cdTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
-#cdTiles div{background:#0f1626;border:1px solid var(--line);border-radius:10px;padding:6px 2px}
-#cdTiles b{display:block;font-size:1.3rem;color:var(--acc);font-variant-numeric:tabular-nums}
-#cdTiles small{font-size:.58rem;color:var(--mut);text-transform:uppercase}
-#cdDays{font-size:.8rem;font-weight:800;color:#e2e8f0;margin-bottom:6px}
-#cal{display:none;margin-top:8px}
-.cal-h{font-size:.78rem;font-weight:800;margin-bottom:4px}
-.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;font-size:.7rem;font-weight:700}
-.cal-g span{padding:4px 0;border-radius:6px;color:#cbd5e1}
-.cal-g .dow{color:var(--mut);font-size:.6rem}
-.cal-g .past{color:#475569;text-decoration:line-through}
-.cal-g .today{background:var(--acc);color:#060913;font-weight:900}
-#calNote{font-size:.72rem;font-weight:800;color:var(--gold);margin-top:6px}
-
-#stage{background:radial-gradient(circle at 50% 40%,#101a33,#060913);border:2px solid var(--line);border-radius:18px;display:flex;justify-content:center}
-canvas{touch-action:none;max-width:100%;cursor:grab}
-.preview{display:flex;justify-content:space-between;align-items:center;background:#060913;border:2px solid var(--line);border-radius:12px;padding:8px 12px;min-height:42px;gap:8px}
-#word{font-size:1.2rem;font-weight:900;letter-spacing:3px;color:var(--gold)}#hint{font-size:.74rem;color:var(--mut);text-align:right}
-#status{background:#0b1120;border:1px solid #334155;border-radius:12px;padding:9px;text-align:center;font-size:.84rem;font-weight:700;color:#38bdf8}
-.chips{display:flex;flex-wrap:wrap;gap:6px;max-height:90px;overflow:auto}
-.chip{border:1px solid var(--acc);color:var(--acc);border-radius:8px;padding:3px 8px;font-size:.74rem;font-weight:800}.chip.ny{border-color:var(--gold);color:var(--gold)}
-.list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
-.item{background:#060913;border:1px solid var(--line);border-radius:10px;padding:7px 10px;display:flex;justify-content:space-between;font-size:.82rem;font-weight:700;gap:8px}
-.item small{display:block;color:var(--mut);font-size:.66rem}.item .s{color:var(--lime);font-weight:900}
-.item.first{border-left:4px solid var(--gold)}.muted{color:#64748b;font-size:.78rem}
-#entry{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 30%,#101a33,#060913);display:flex;padding:20px;overflow:auto}
-#entry.hide{display:none}
-.card{max-width:440px;width:100%;text-align:center;margin:auto}
-.step{display:flex;flex-direction:column;gap:10px}
-.cats{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.cat{padding:6px 10px;font-size:.78rem}
-.cat.on{border-color:var(--gold);color:var(--gold)}
-.sugs{display:grid;gap:6px}
-.sug{text-align:left;font-size:.82rem}
-.sug.on{border-color:var(--lime);background:#12301f}
-#picked{background:#060913;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:.82rem;font-weight:800;color:var(--gold)}
-.lbl{font-size:.74rem;font-weight:800;color:var(--mut);text-align:left}
-</style></head><body>
-
-<div id="entry"><div class="panel card">
-
-  <div class="step" id="stepOne">
-    <h1 style="font-size:1.6rem">NEW YEAR SPHERE</h1>
-    <div id="cdMini" style="font-weight:800;color:var(--acc);font-size:.9rem"></div>
+<!-- SCREEN 1: WELCOME -->
+<main id="screen1" class="screen center">
+  <div class="panel card">
+    <h1 class="big">NEW YEAR SPHERE</h1>
+    <div id="cdMini" class="mini"></div>
     <p class="muted">Spin the soccer ball with your finger, tap touching tiles letter to letter and spell words. Gold-edged pentagons are bonus tiles. 10 turns each.</p>
-    <div id="spots" style="font-weight:900;color:var(--gold)">100 of 100 spots left</div>
-    <input id="entryNick" maxlength="18" placeholder="Choose a nickname...">
+    <div id="spots" class="gold-text">100 of 100 spots left</div>
+    <input id="entryNick" maxlength="18" placeholder="Choose a nickname..." autocomplete="off">
     <button class="gold" id="entryBtn">Play</button>
     <button id="watchBtn">Just watch</button>
-    <div id="entryMsg" class="muted"></div>
-    <div class="lbl" style="margin-top:6px">I wish:</div>
-    <input id="secret" type="password" autocomplete="off" maxlength="40">
+    <div id="entryMsg"></div>
+    <div class="lbl">I wish...</div>
+    <input id="secret" type="password" autocomplete="off" maxlength="40" enterkeyhint="go">
   </div>
+</main>
 
-  <div class="step" id="stepTwo" style="display:none">
-    <h1 style="font-size:1.4rem">YOUR NEW YEAR'S RESOLUTION</h1>
+<!-- SCREEN 2: RESOLUTION -->
+<main id="screen2" class="screen center hidden">
+  <div class="panel card">
+    <h1 class="big" style="font-size:1.4rem">YOUR NEW YEAR'S RESOLUTION</h1>
     <p class="muted" id="hello"></p>
     <div class="cats" id="cats"></div>
     <div class="sugs" id="sugs"></div>
     <button id="surprise">Surprise me</button>
-    <input id="customRes" maxlength="60" placeholder="...or write your own">
+    <input id="customRes" maxlength="60" placeholder="...or write your own" autocomplete="off">
     <div id="picked">Nothing chosen yet</div>
     <button class="gold" id="startBtn" disabled>Start game</button>
     <button id="backBtn">Back</button>
   </div>
+</main>
 
-</div></div>
-
+<!-- SCREEN 3: GAME -->
+<main id="screen3" class="screen hidden">
 <header><h1>NEW YEAR SPHERE</h1>
-<div class="row"><button id="endBtn">End Run</button></div></header>
+<div class="row"><button id="homeBtn">Home</button><button id="endBtn">End Run</button></div></header>
 <div class="wrap">
 <section class="panel">
  <div id="cdBox">
@@ -139,164 +81,13 @@ canvas{touch-action:none;max-width:100%;cursor:grab}
  <div class="chips" id="chips"></div>
 </section>
 <section class="panel">
- <div class="title"><span>Join / Waitlist</span><span id="qb" style="color:var(--gold)">0/40</span></div>
- <div class="row"><input id="nick" maxlength="18" placeholder="Your nickname..."><button class="gold" id="joinBtn" style="flex:0 0 auto">Join</button></div>
+ <div class="title"><span>Join / Waitlist</span><span id="qb" class="gold-text">0/40</span></div>
+ <div class="row"><input id="nick" maxlength="18" placeholder="Your nickname..." autocomplete="off"><button class="gold" id="joinBtn" style="flex:0 0 auto">Join</button></div>
  <div class="list" id="queue"></div>
- <div class="title"><span>Leaderboard</span><span id="lb" style="color:var(--gold)">0</span></div>
+ <div class="title"><span>Leaderboard</span><span id="lb" class="gold-text">0</span></div>
  <div class="list" id="board"></div>
 </section></div>
+</main>
 
-<script>
-window.onerror=function(m,s,l){var e=document.getElementById('status');if(e)e.textContent='Error: '+m+' (line '+l+')'};
-const MAX_POOL=1000,PER_NICK=10,MAX_Q=40,MAX_CHAIN=6,MAX_PLAYERS=100,KEY='ny_ball_v4',PASS='Codex5.0';
-const RES={
- 'Health':['Walk 10 minutes every day','Drink more water','Sleep a full 8 hours','Stretch every morning'],
- 'Money':['Save a little every week','Cook at home more often','Track my spending','Skip one impulse buy a month'],
- 'Learning':['Learn a new word every day','Read one book a month','Pick up a new skill','Practice a new language'],
- 'Fun':['Try a brand-new hobby','Play more games with friends','Take a spontaneous trip','Dance more often'],
- 'Kindness':['Call a friend every week','Do one kind act a week','Volunteer once this year','Say thank you more'],
- 'Calm':['Declutter one drawer a week','Spend less time scrolling','Meditate 5 minutes a day','Get outside every day']
-};
-const ALLRES=Object.values(RES).flat();
-const NY=new Set('AULD BALL BELL BLOW BOOM BOWL BURN CAKE CHEF CHIC CHIME CLAP CLINK CLOCK COUNT CROWD DANCE DAWN DROP EVE FALL FEST FIRE FIZZ FLARE FLOW FLUTE FRESH FROST GALA GIFT GLAM GLINT GLOW GOLD GONG HOPE HOUR JOY KISS LATE LIGHT LIVE LUCK MAKE MINT NEW NOISE NOW OPEN PARTY PAST PEACE POP RAISE RENEW RESET RING RISE ROAR SHINE SHOW SING SNOW SPARK STAR START STRIKE SWING TIME TOAST TONIGHT TRUE WISH YEAR YEARS ZERO CHEER'.split(' '));
-const GEN=new Set(('ACE ACT ADD AGE AID AIM AIR ALE ALL AND ANT APE ARC ARE ARK ARM ART ASH ASK ATE AWE AXE BAD BAG BAN BAR BAT BAY BED BEE BET BIG BIT BOW BOX BOY BUD BUG BUS BUT BUY CAB CAN CAP CAR CAT COD COG CON COW CRY CUB CUE CUP CUT DAD DAY DEN DEW DID DIE DIG DIM DIP DOG DOT DRY DUE DUG DUO EAR EAT EEL EGG ELF ELK ELM END ERA EYE FAN FAR FAT FEE FEW FIG FIN FIT FIX FLY FOG FOR FOX FRY FUN FUR GAP GAS GEM GET GOT GUM GUN GUY HAD HAM HAS HAT HAY HEN HER HID HIM HIP HIS HIT HOP HOT HOW HUB HUE HUG HUT ICE ILL INK INN ION IVY JAM JAR JAW JET JOB JOG JUG KEY KID KIT LAB LAP LAW LAY LED LEG LET LID LIP LIT LOG LOT LOW MAD MAN MAP MAT MAY MEN MET MIX MUD MUG NAP NET NOT NUT OAK OAR OAT ODD OFF OIL OLD ONE OUR OUT OWL OWN PAD PAN PAT PAW PAY PEA PEN PET PIE PIG PIN PIT POT PUB PUP PUT RAG RAM RAN RAT RAW RAY RED RIB RID RIG RIM RIP ROB ROD ROW RUB RUG RUN SAD SAT SAW SAY SEA SEE SET SEW SHY SIP SIR SIT SIX SKI SKY SLY SON SPA SPY SUB SUM SUN TAB TAG TAN TAP TAR TAX TEA TEN THE TIE TIN TIP TOE TOO TOP TOY TRY TUB TUG TWO URN USE VAN VET VIA VOW WAR WAS WAX WAY WEB WED WET WHO WHY WIG WIN WIT WOE WON WOW YES YET YOU ZAP ZEN ZIP ZOO '+
-'ABLE AREA BACK BAND BANK BASE BEAR BEAT BEST BIRD BLUE BOAT BONE BOOK CARD CARE CITY COLD COME COOL DARK DEAR DEEP DOOR DOWN DREAM EACH EAST EASY FAIR FARM FAST FIND FISH FOOD FOUR FREE GAME GOOD GREAT HAND HEAR HEART HELP HOME IDEA JUMP KEEP KIND LAKE LAND LEAF LOVE MIND MOON NAME NEAR NEST NOTE OVER PAGE PARK PLAN PLAY RAIN READ REAL REST ROAD ROCK ROSE SAFE SEED SHIP SONG STAY TAKE TALK TEAM TREE WALK WARM WAVE WIND WORD WORK ZONE '+
-'ALERT BEACH BRAVE CLEAR EARTH FLAME FLOAT GRACE HAPPY MAGIC MUSIC NIGHT OCEAN PEARL PLANT QUIET RIVER SMILE SOUND STONE SWEET TRAIN WATER WORLD').split(' '));
-const VALID=new Set([...NY,...GEN]);
-const HEXPOOL='TTTNNNRRRSSSLLLDDGGHHCCMMPPBBFWYKVJXQZEEAAI';
-const PENTPOOL='EEEEAAAIIOOU';
-const PTS={E:1,A:1,I:1,O:1,N:1,R:1,T:1,L:1,S:1,D:2,G:2,H:2,C:2,M:2,P:2,U:2,B:3,F:3,W:3,Y:3,K:4,V:4,J:5,X:5,Q:6,Z:6};
-const TIERS=[['Cyan','#0891b2',1],['Cyan','#0891b2',1],['Lime','#059669',2],['Gold','#d97706',3],['Neon','#a21caf',4]];
-
-const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const norm=a=>{const l=Math.hypot(...a);return a.map(x=>x/l)};
-
-function buildBall(){
-  const ph=(1+Math.sqrt(5))/2,seen=new Set(),V=[];
-  [[0,1,3*ph],[1,2+ph,2*ph],[ph,2,2*ph+1]].forEach(b=>{
-    for(let s=0;s<8;s++){
-      const v=[b[0]*(s&1?1:-1),b[1]*(s&2?1:-1),b[2]*(s&4?1:-1)];
-      [[v[0],v[1],v[2]],[v[1],v[2],v[0]],[v[2],v[0],v[1]]].forEach(q=>{
-        const k=q.map(x=>x.toFixed(4)).join(',');
-        if(!seen.has(k)){seen.add(k);V.push(q)}});
-    }});
-  const planes=new Map();
-  for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++)for(let k=j+1;k<V.length;k++){
-    let n=cross(sub(V[j],V[i]),sub(V[k],V[i]));if(Math.hypot(...n)<1e-9)continue;
-    n=norm(n);let d=dot(n,V[i]);if(d<0){n=n.map(x=>-x);d=-d}
-    const key=n.map(x=>x.toFixed(3)).join(',');if(planes.has(key))continue;
-    let ok=true;for(let m=0;m<V.length;m++){if(dot(n,V[m])>d+1e-6){ok=false;break}}
-    if(ok)planes.set(key,{n,d});
-  }
-  const tiles=[...planes.values()].map(f=>{
-    const vi=[];V.forEach((v,i)=>{if(Math.abs(dot(f.n,v)-f.d)<1e-5)vi.push(i)});
-    const c=f.n,u=norm(cross(c,Math.abs(c[0])<.9?[1,0,0]:[0,1,0])),w=cross(c,u);
-    const mid=vi.reduce((s,i)=>s.map((x,k)=>x+V[i][k]/vi.length),[0,0,0]);
-    vi.sort((a,b)=>{const pa=sub(V[a],mid),pb=sub(V[b],mid);
-      return Math.atan2(dot(pa,w),dot(pa,u))-Math.atan2(dot(pb,w),dot(pb,u))});
-    const corners=vi.map(i=>norm(V[i])),outline=[];
-    for(let e=0;e<corners.length;e++){
-      const a=corners[e],b=corners[(e+1)%corners.length];
-      for(let s=0;s<5;s++){const t=s/5;outline.push(norm(a.map((x,i)=>x*(1-t)+b[i]*t)))}}
-    return{vi,center:c,outline,nb:[],pent:vi.length===5};
-  });
-  tiles.forEach((a,i)=>tiles.forEach((b,j)=>{
-    if(i<j&&a.vi.filter(x=>b.vi.includes(x)).length>=2){a.nb.push(j);b.nb.push(i)}}));
-  return tiles;
-}
-const GEO=buildBall();
-
-const mem={};const rd=k=>{try{return localStorage.getItem(k)}catch(_){return mem[k]||null}};
-const wr=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){mem[k]=v}};
-let S;try{S=JSON.parse(rd(KEY)||'null')}catch(_){}
-if(!S||!S.players)S={pool:0,players:{},queue:[],active:null};
-let tiles=[],run={score:0,words:[]},chain=[];
-function newTile(g){
-  const src=g.pent?PENTPOOL:HEXPOOL,l=src[Math.random()*src.length|0];
-  return{letter:l,pts:PTS[l],tier:TIERS[Math.random()*TIERS.length|0]};
-}
-function fillBoard(){tiles=GEO.map(newTile)}
-const save=()=>wr(KEY,JSON.stringify(S));
-const $=id=>document.getElementById(id);
-const say=m=>$('status').textContent=m;
-function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
-
-/* ---------- Twinkling stars around the ticker (hue-cycling via CSS) ---------- */
-function buildSparkles(){
-  const box=$('sparkles');box.replaceChildren();
-  const N=22;
-  for(let i=0;i<N;i++){
-    const t=i/N*4,side=Math.floor(t),f=t-side;let x,y;
-    if(side===0){x=f;y=0}else if(side===1){x=1;y=f}else if(side===2){x=1-f;y=1}else{x=0;y=1-f}
-    const s=el('span','sp','✦');
-    s.style.left=(x*100)+'%';s.style.top=(y*100)+'%';
-    s.style.animationDelay=`${(Math.random()*2.4).toFixed(2)}s,-${(i/N*14).toFixed(2)}s`;
-    s.style.fontSize=(10+Math.random()*10|0)+'px';
-    box.append(s);
-  }
-}
-
-/* ---------- Countdown clock + calendar ---------- */
-const pad2=n=>String(n).padStart(2,'0');
-let calKey='';
-function drawCal(now){
-  const key=now.toDateString();if(key===calKey)return;calKey=key;
-  const y=now.getFullYear(),m=now.getMonth(),today=now.getDate();
-  const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
-  $('calHead').textContent=now.toLocaleDateString(undefined,{month:'long',year:'numeric'});
-  const g=$('calGrid');g.replaceChildren();
-  ['S','M','T','W','T','F','S'].forEach(d=>g.append(el('span','dow',d)));
-  for(let i=0;i<first;i++)g.append(el('span',null,''));
-  for(let d=1;d<=days;d++)g.append(el('span',d<today?'past':d===today?'today':'',d));
-  const target=new Date(y+(m===0&&today===1?0:1),0,1);
-  $('calNote').textContent='★ New Year\'s Day: '+target.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
-}
-function tickClock(){
-  const now=new Date(),isNYD=now.getMonth()===0&&now.getDate()===1;
-  drawCal(now);
-  if(isNYD){
-    const t='🎆 Happy New Year '+now.getFullYear()+'! 🎆';
-    $('cdTitle').textContent=t;$('cdTiles').style.display='none';
-    $('cdDays').textContent='A fresh countdown begins tomorrow.';$('cdMini').textContent=t;return;
-  }
-  const yr=now.getFullYear()+1,target=new Date(yr,0,1),ms=Math.max(0,target-now);
-  const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),sec=s%60;
-  const startToday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const daysLeft=Math.round((target-startToday)/864e5);
-  $('cdTiles').style.display='grid';
-  $('cdTitle').textContent='Countdown to '+yr;
-  $('cdD').textContent=d;$('cdH').textContent=pad2(h);$('cdM').textContent=pad2(mi);$('cdS').textContent=pad2(sec);
-  $('cdDays').textContent=daysLeft===1?'1 day until New Year\'s Day!':daysLeft+' days until New Year\'s Day';
-  $('cdMini').textContent=`⏳ ${d}d ${pad2(h)}h ${pad2(mi)}m until ${yr}`;
-}
-$('calBtn').onclick=()=>{const c=$('cal');c.style.display=c.style.display==='block'?'none':'block'};
-setInterval(tickClock,1000);
-
-function activate(key){
-  S.active=key;run={score:0,words:[]};chain=[];fillBoard();
-  say(`${S.players[key].nick}, you're up! ${PER_NICK-S.players[key].turns} turns left.`);
-}
-function advance(){
-  S.active=null;chain=[];
-  while(S.queue.length&&!S.active){
-    const k=S.queue.shift();
-    if(S.players[k]&&S.players[k].turns<PER_NICK)activate(k);
-  }
-  if(!S.active)say('Waitlist empty. Join to play.');
-  save();render();
-}
-
-/* ---------- Entry flow + resolution picker ---------- */
-function fail(m){say(m);$('entryMsg').textContent=m;return false}
-function showStep(n){
-  $('stepOne').style.display=n===1?'flex':'none';
-  $('stepTwo').style.display=n===2?'flex':'none';
-  $('entry').classList.remove('hide');
-}
-function validate(raw){
-  const nick=String(raw||'').trim().replace(/[<>]/g,'');
-  if(!nick)return{err:'Enter a nickname first.'};
-  if(S.pool>=MAX_POOL)return{err:'All 1,000 pool turns are used.'};
-  const key=nick.toLowerCase(),ex=S.players[key];
-  if(
+<script src="game.js" onerror="nyBanner('game.js did not load. Check that the file is named exactly game.js and sits next to index.html.')"></script>
+</body></html>
