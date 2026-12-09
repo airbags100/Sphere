@@ -258,4 +258,4 @@ function drawTrail(dt){
     ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.1,p.r*1.4*Math.pow(p.life,3)),0,6.283);ctx.fill();
   });
   ctx.globalCompositeOperation='source-over';
-}
+    }
