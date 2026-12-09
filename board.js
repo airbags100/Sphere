@@ -8,7 +8,6 @@ if(!LB)LB={unl:[],m10:[],m5:[]};
 MODE_KEYS.forEach(k=>{if(!Array.isArray(LB[k]))LB[k]=[]});
 const saveLB=()=>wr(LB_KEY,JSON.stringify(LB));
 const cleanNick=s=>String(s||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
-const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const better=(a,b)=>b.score-a.score||b.words-a.words||a.t-b.t;
 
 function addScore(mode,entry){
@@ -85,20 +84,26 @@ $('endBtn').onclick=()=>{
   if(confirm('End your run and post your score?'))finishRun('end');
 };
 
-/* ---------- Timer ---------- */
+/* ---------- Timer (stopwatch style) ---------- */
+const fmtSW=ms=>{const t=Math.max(0,ms),m=Math.floor(t/60000),s=Math.floor(t/1000)%60,c=Math.floor(t%1000/10);return m+':'+pad2(s)+'.'+pad2(c)};
 const warned={};
 function tickRun(){
-  const p=S.players[S.active],box=$('hTurns');
-  if(!p){box.textContent='--';box.style.color='';return}
-  if(!p.endAt){box.textContent='∞';box.style.color='';return}
-  const left=p.endAt-Date.now();
-  if(left<=0){finishRun('time');return}
-  box.textContent=fmt(left);
+  const p=S.players[S.active],box=$('hTurns'),lbl=$('hTimeLbl'),bar=$('timeBar'),fill=$('timeFill');
+  if(!p){box.textContent='0:00.00';box.style.color='';lbl.textContent='Time';bar.style.display='none';return}
+  const now=Date.now();
+  if(!p.endAt){box.textContent=fmtSW(now-p.start);box.style.color='';lbl.textContent='Elapsed';bar.style.display='none';return}
+  const left=p.endAt-now,total=p.endAt-p.start;
+  if(left<=0){box.textContent='0:00.00';finishRun('time');return}
+  box.textContent=fmtSW(left);
   box.style.color=left<=30000?'#ff5252':'';
+  lbl.textContent='Time left';
+  bar.style.display='block';
+  fill.style.width=(left/total*100).toFixed(1)+'%';
+  fill.style.background=left<=30000?'#ff5252':'';
   const sec=Math.ceil(left/1000),wk=p.start+':'+sec;
   if((sec===30||sec===10)&&!warned[wk]){warned[wk]=1;say(`⏳ ${sec} seconds left!`)}
 }
-setInterval(tickRun,250);
+setInterval(tickRun,50);
 
 /* ---------- Leaderboard lists + page ---------- */
 function fillList(box,mode,n){
