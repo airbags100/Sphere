@@ -1,4 +1,4 @@
-const MAX_POOL=1000,PER_NICK=10,MAX_Q=40,MAX_CHAIN=10,MAX_PLAYERS=100,KEY='ny_sphere_p2h',PASS='Codex5.0';
+const MAX_POOL=Infinity,PER_NICK=Infinity,MAX_Q=40,MAX_CHAIN=10,MAX_PLAYERS=100,KEY='ny_sphere_p3a',PASS='Codex5.0';
 
 /* Letter odds come from the word list itself */
 const CNT={};[...VALID].forEach(w=>[...w].forEach(l=>{CNT[l]=(CNT[l]||0)+1}));
@@ -100,7 +100,7 @@ function findWords(setObj){
 }
 let hintTile=-1,hintUntil=0;
 $('hintBtn').onclick=()=>{
-  if(!S.active)return say('Get in line to play.');
+  if(!S.active)return say('Start a run to play.');
   const mine=myItems();
   let res=mine?findWords(mine):[];
   if(!res.length)res=findWords(VALID);
