@@ -5,8 +5,6 @@ const LB_KEY='ny_sphere_lb1',NICK_KEY='ny_sphere_nick',LB_STORE=100,LB_SHOW=25;
 let curMode='unl',viewMode='unl',lastEntry=null,lastMsg='';
 let LB;try{LB=JSON.parse(rd(LB_KEY)||'null')}catch(_){}
 if(!LB)LB={unl:[],m10:[],m5:[]};
-/* Clear any run left over from an older version (it has no mode or nickname) */
-if(S.active&&!(S.players[S.active]&&MODES[S.players[S.active].mode])){S.active=null;S.players={};S.queue=[];save()}
 MODE_KEYS.forEach(k=>{if(!Array.isArray(LB[k]))LB[k]=[]});
 const saveLB=()=>wr(LB_KEY,JSON.stringify(LB));
 const cleanNick=s=>String(s||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
