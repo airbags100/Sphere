@@ -1,0 +1,354 @@
+<script>
+  /* ===== KEEP your existing word sets, LETTER_POOL and COLOR_TIERS here ===== */
+
+  const MAX_TOTAL_TURNS = 1000, TURNS_PER_NICKNAME = 10, MAX_NICKNAMES = 100;
+  const ROWS = 7, COLS = 7, MAX_CHAIN = 6;
+  const STORE_KEY = 'neonpulse_ny_1000_nick_v2';
+
+  const memoryStorage = {};
+  const readStorage = k => { try { return localStorage.getItem(k); } catch (_) { return memoryStorage[k] || null; } };
+  const writeStorage = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { memoryStorage[k] = v; } };
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  /* ---------- Real hashing ---------- */
+  function fnv1a(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0');
+  }
+  const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+
+  async function hashOnce(text, algo) {
+    if (algo === 'FNV-1a') return fnv1a(text);
+    if (crypto && crypto.subtle) {
+      return toHex(await crypto.subtle.digest(algo, new TextEncoder().encode(text)));
+    }
+    return fnv1a(text);
+  }
+  // Chain several hashes so there are always enough bytes for 49 tiles x 2 values
+  async function expandDigest(seed, algo) {
+    let out = '';
+    for (let i = 0; out.length < 256; i++) out += await hashOnce(`${seed}#${i}`, algo);
+    return out;
+  }
+
+  async function generateBoardTiles(seed, algo) {
+    const featured = ['NEW','YEAR','GOLD','RING','TOAST','CHEER','BALL','STAR','POP','TIME'];
+    const digest = await expandDigest(seed, algo);
+    const byte = i => parseInt(digest.substr((i * 2) % (digest.length - 2), 2), 16) || 0;
+    const seedWord = featured[byte(0) % featured.length];
+
+    const forced = new Map();
+    for (let i = 0; i < seedWord.length && (1 + i) < COLS; i++) forced.set(`2,${1 + i}`, seedWord[i]);
+
+    const vowels = LETTER_POOL.filter(l => 'AEIOU'.includes(l.ch));
+    const tiles = [];
+    let idx = 0, vowelCount = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const b1 = byte(idx * 2), b2 = byte(idx * 2 + 1);
+        let L;
+        const fc = forced.get(`${r},${c}`);
+        if (fc) L = LETTER_POOL.find(l => l.ch === fc) || { ch: fc, pts: 2 };
+        else if (idx % 4 === 0 && vowelCount < 14) { L = vowels[b1 % vowels.length]; vowelCount++; }
+        else { L = LETTER_POOL[b1 % LETTER_POOL.length]; if ('AEIOU'.includes(L.ch)) vowelCount++; }
+        tiles.push({ r, c, letter: L.ch, basePts: L.pts, tier: COLOR_TIERS[b2 % COLOR_TIERS.length], claimed: false });
+        idx++;
+      }
+    }
+    return { digest, seedWord, tiles };
+  }
+
+  async function createSession(nickname, algo, startScore = 0) {
+    const nick = nickname || 'Guest';
+    const seed = `ny-1000-${nick}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const g = await generateBoardTiles(seed, algo);
+    return { nickname: nick, score: startScore, digest: g.digest, algo, seedWord: g.seedWord, tiles: g.tiles, spelledWords: [] };
+  }
+
+  /* ---------- State ---------- */
+  let state = null;
+  let dragChain = [], isPointerDown = false;
+
+  function sanitizeState(s) {
+    if (!s || typeof s !== 'object') return null;
+    if (!['SHA-256','SHA-512','FNV-1a'].includes(s.hashAlgo)) s.hashAlgo = 'SHA-256';
+    s.totalTurnsUsed = Math.min(MAX_TOTAL_TURNS, Math.max(0, Number(s.totalTurnsUsed) || 0));
+    if (!s.nicknames || typeof s.nicknames !== 'object') s.nicknames = {};
+    for (const k of Object.keys(s.nicknames)) {
+      const n = s.nicknames[k];
+      if (!n || typeof n.nickname !== 'string') { delete s.nicknames[k]; continue; }
+      n.nickname = n.nickname.slice(0, 18);
+      n.turnsUsed = Math.min(TURNS_PER_NICKNAME, Number(n.turnsUsed) || 0);
+      n.score = Number(n.score) || 0;
+      n.wordsCount = Number(n.wordsCount) || 0;
+      n.nyWordsCount = Number(n.nyWordsCount) || 0;
+    }
+    if (!s.session || !Array.isArray(s.session.tiles) || s.session.tiles.length !== ROWS * COLS) s.session = null;
+    return s;
+  }
+
+  function saveState() { writeStorage(STORE_KEY, JSON.stringify(state)); }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  async function copyShareLink() {
+    const url = location.protocol.startsWith('http') ? location.href : 'https://airbags100.github.io/neonpulsegrid/';
+    try { await navigator.clipboard.writeText(url); showToast('New Year Crossword link copied!'); }
+    catch (_) { showToast('Copy failed. Copy the address bar link instead.'); }
+  }
+
+  // Changing the algorithm only affects the NEXT board; the current run is untouched
+  function onHashAlgoChange() {
+    state.hashAlgo = document.getElementById('hash-algo-select').value;
+    saveState();
+    document.getElementById('active-algo-label').textContent = state.session ? state.session.algo : state.hashAlgo;
+    showToast(`${state.hashAlgo} will be used for the next board`);
+  }
+
+  const findRec = nick => state.nicknames[nick.toLowerCase()] || null;
+  function getOrCreateRec(nick) {
+    const key = nick.toLowerCase();
+    if (!state.nicknames[key]) state.nicknames[key] = { nickname: nick, turnsUsed: 0, score: 0, wordsCount: 0, nyWordsCount: 0 };
+    return state.nicknames[key];
+  }
+
+  async function startPlayWithNickname() {
+    if (state.totalTurnsUsed >= MAX_TOTAL_TURNS) return showToast('All 1,000 turns have been used!');
+    const inputEl = document.getElementById('nickname-input');
+    const raw = (inputEl.value || '').trim().slice(0, 18);
+    if (!raw) { showToast('Enter a nickname first!'); inputEl.focus(); return; }
+
+    let rec = findRec(raw);
+    if (!rec && Object.keys(state.nicknames).length >= MAX_NICKNAMES) return showToast('All 100 nickname slots are taken!');
+    rec = rec || getOrCreateRec(raw);
+    if (rec.turnsUsed >= TURNS_PER_NICKNAME) return showToast(`${rec.nickname} has already used all ${TURNS_PER_NICKNAME} turns!`);
+
+    state.session = await createSession(rec.nickname, state.hashAlgo, rec.score);
+    dragChain = []; isPointerDown = false;
+    saveState(); renderAll();
+    showToast(`${rec.nickname} ready (${rec.turnsUsed}/${TURNS_PER_NICKNAME} turns used)`);
+  }
+
+  /* ---------- Rendering ---------- */
+  function renderStatsAndLeaderboard() {
+    const entries = Object.values(state.nicknames).filter(n => n.turnsUsed > 0)
+      .sort((a, b) => b.score - a.score || b.turnsUsed - a.turnsUsed);
+    const top = entries.length ? entries[0].score : 0;
+    const left = Math.max(0, MAX_TOTAL_TURNS - state.totalTurnsUsed);
+    const nickCount = Object.keys(state.nicknames).length;
+
+    document.getElementById('turns-remaining-badge').textContent = `${left} Turns Left`;
+    document.getElementById('stat-turns-used').textContent = `${state.totalTurnsUsed}/${MAX_TOTAL_TURNS}`;
+    document.getElementById('stat-nicknames').textContent = `${nickCount}/${MAX_NICKNAMES}`;
+    document.getElementById('stat-best-score').textContent = top;
+    document.getElementById('high-score-display').textContent = top;
+    document.getElementById('lb-count-badge').textContent = `${entries.length} Nicknames`;
+
+    const lb = document.getElementById('leaderboard-list');
+    if (!entries.length) {
+      lb.innerHTML = '<div style="color:#64748b; font-size:0.8rem;">Enter a nickname, tap Play, and spell words to tally turns & rank scores.</div>';
+      return;
+    }
+    lb.innerHTML = entries.map((it, i) => `
+      <div class="lb-row ${i < 3 ? 'top-' + (i + 1) : ''}">
+        <div>
+          <div><span class="lb-rank">#${i + 1}</span> <span class="lb-nick">${esc(it.nickname)}</span></div>
+          <div class="lb-meta">Turns: <strong>${it.turnsUsed}/${TURNS_PER_NICKNAME}</strong> • ${it.wordsCount} words (${it.nyWordsCount} ★ NY)</div>
+        </div>
+        <div class="lb-score">${it.score}</div>
+      </div>`).join('');
+  }
+
+  function renderSpelledWords(session) {
+    const el = document.getElementById('spelled-words-list');
+    document.getElementById('word-count-badge').textContent = `${session ? session.spelledWords.length : 0} Words`;
+    if (!session || !session.spelledWords.length) {
+      el.innerHTML = '<span style="color:#64748b; font-size:0.76rem;">Slide across 3–6 adjacent pentagons. Only real words score. New Year words give +6 Bonus!</span>';
+      return;
+    }
+    el.innerHTML = session.spelledWords.map(w =>
+      `<span class="word-chip ${w.isNewYear ? 'ny-theme' : ''}">${w.isNewYear ? '★ ' : ''}${esc(w.word)} (+${w.pts})</span>`).join('');
+  }
+
+  function renderBoard(session) {
+    const boardEl = document.getElementById('pent-board');
+    boardEl.innerHTML = '';
+    const status = document.getElementById('game-status');
+
+    if (!session) {
+      document.getElementById('active-nick-label').textContent = 'Nickname: —';
+      document.getElementById('current-score').textContent = 0;
+      document.getElementById('nick-turn-tally').textContent = `0 / ${TURNS_PER_NICKNAME} Nick Turns`;
+      document.getElementById('moves-left').textContent = 'Tap Play to start';
+      document.getElementById('board-hash-display').textContent = 'ready';
+      document.getElementById('active-algo-label').textContent = state.hashAlgo;
+      status.textContent = 'Type a nickname and tap Play, then slide across 3–6 adjacent pentagons!';
+      renderSpelledWords(null);
+      return;
+    }
+
+    const rec = getOrCreateRec(session.nickname);
+    const nickLeft = Math.max(0, TURNS_PER_NICKNAME - rec.turnsUsed);
+    document.getElementById('active-nick-label').textContent = `Nickname: ${session.nickname}`;
+    document.getElementById('current-score').textContent = session.score;
+    document.getElementById('nick-turn-tally').textContent = `${rec.turnsUsed} / ${TURNS_PER_NICKNAME} Nick Turns`;
+    document.getElementById('moves-left').textContent = `${nickLeft} Left for ${session.nickname}`;
+    document.getElementById('active-algo-label').textContent = session.algo;
+    document.getElementById('board-hash-display').textContent = `${session.digest.slice(0, 16)}…`;
+
+    if (state.totalTurnsUsed >= MAX_TOTAL_TURNS) status.textContent = `All ${MAX_TOTAL_TURNS} pool turns completed! Check the leaderboard.`;
+    else if (nickLeft === 0) status.textContent = `${session.nickname} used all ${TURNS_PER_NICKNAME} turns! Enter another nickname and tap Play.`;
+    else status.textContent = `"${session.seedWord}" featured — slide across 3–6 adjacent pentagons (${nickLeft} turns left).`;
+
+    for (let r = 0; r < ROWS; r++) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'pent-row' + (r % 2 === 1 ? ' offset' : '');
+      for (let c = 0; c < COLS; c++) {
+        const tile = session.tiles[r * COLS + c];
+        const wrap = document.createElement('div');
+        wrap.className = 'pent-wrap' + (tile.claimed ? ' claimed' : '');
+        wrap.dataset.r = r; wrap.dataset.c = c;
+        const pent = document.createElement('div');
+        pent.className = 'pentagon';
+        pent.style.backgroundColor = tile.claimed ? '#0e7490' : tile.tier.color;
+        pent.innerHTML = `<span class="letter-char">${tile.letter}</span><span class="letter-pts">${tile.basePts * tile.tier.mult}</span>`;
+        wrap.appendChild(pent); rowEl.appendChild(wrap);
+      }
+      boardEl.appendChild(rowEl);
+    }
+    highlightChain(session);
+    renderSpelledWords(session);
+  }
+
+  function renderAll() { renderStatsAndLeaderboard(); renderBoard(state.session); }
+
+  /* ---------- Board interaction ---------- */
+  function areNeighbors(a, b) {
+    if (!a || !b || a === b) return false;
+    const dr = Math.abs(a.r - b.r), dc = Math.abs(a.c - b.c);
+    if (dr === 0 && dc === 1) return true;
+    if (dr === 1) return a.r % 2 === 0 ? (b.c === a.c - 1 || b.c === a.c) : (b.c === a.c || b.c === a.c + 1);
+    return false;
+  }
+
+  function highlightChain(session) {
+    document.querySelectorAll('#pent-board .pent-wrap').forEach(w => w.classList.remove('in-chain', 'valid-next'));
+    const prev = document.getElementById('live-word-preview'), hint = document.getElementById('live-word-hint');
+    if (!session || !dragChain.length) { prev.textContent = '---'; hint.textContent = 'New Year Word = +6 Bonus • Match Colors = +3'; return; }
+
+    const sel = t => document.querySelector(`#pent-board .pent-wrap[data-r="${t.r}"][data-c="${t.c}"]`);
+    dragChain.forEach(t => sel(t)?.classList.add('in-chain'));
+    const tail = dragChain[dragChain.length - 1];
+    if (dragChain.length < MAX_CHAIN) {
+      session.tiles.forEach(t => { if (!t.claimed && !dragChain.includes(t) && areNeighbors(tail, t)) sel(t)?.classList.add('valid-next'); });
+    }
+    const word = dragChain.map(t => t.letter).join('');
+    prev.textContent = word;
+    if (word.length < 3) hint.textContent = `Need ${3 - word.length} more letter(s)`;
+    else if (NEW_YEAR_WORDS.has(word)) hint.innerHTML = '<span style="color:#ffd000;">★ NEW YEAR THEME WORD (+6 BONUS)!</span>';
+    else if (ALL_VALID_WORDS.has(word)) hint.innerHTML = '<span style="color:#00e676;">✓ Valid word! Release to score</span>';
+    else hint.innerHTML = '<span style="color:#f87171;">Not in word list (won\'t score)</span>';
+  }
+
+  function tileFromPoint(session, x, y) {
+    const el = document.elementFromPoint(x, y);
+    const wrap = el && el.closest('#pent-board .pent-wrap');
+    return wrap ? session.tiles[Number(wrap.dataset.r) * COLS + Number(wrap.dataset.c)] : null;
+  }
+
+  function canPlay() {
+    if (!state.session || state.totalTurnsUsed >= MAX_TOTAL_TURNS) return false;
+    const rec = findRec(state.session.nickname);
+    return !!rec && rec.turnsUsed < TURNS_PER_NICKNAME;
+  }
+
+  function setupPointerHandlers() {
+    const boardEl = document.getElementById('pent-board');
+
+    boardEl.addEventListener('pointerdown', e => {
+      if (!canPlay()) return;
+      const hit = tileFromPoint(state.session, e.clientX, e.clientY);
+      if (!hit || hit.claimed) return;
+      isPointerDown = true; dragChain = [hit];
+      highlightChain(state.session);
+    });
+
+    window.addEventListener('pointermove', e => {
+      if (!isPointerDown) return;
+      const hit = tileFromPoint(state.session, e.clientX, e.clientY);
+      if (!hit || hit.claimed) return;
+      const tail = dragChain[dragChain.length - 1];
+      if (hit === tail) return;
+      if (dragChain.length > 1 && dragChain[dragChain.length - 2] === hit) { dragChain.pop(); highlightChain(state.session); return; }
+      if (dragChain.length < MAX_CHAIN && !dragChain.includes(hit) && areNeighbors(tail, hit)) {
+        dragChain.push(hit); highlightChain(state.session);
+      }
+    });
+
+    const finish = () => {
+      if (!isPointerDown) return;
+      isPointerDown = false;
+      const chain = [...dragChain]; dragChain = [];
+      highlightChain(state.session);
+      if (chain.length < 3) {
+        if (chain.length) document.getElementById('game-status').textContent = 'Slide across at least 3 adjacent letters to spell a word!';
+        return;
+      }
+      commitWordTurn(chain);
+    };
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+  }
+
+  /* ---------- Scoring ---------- */
+  function scoreChain(chain) {
+    const word = chain.map(t => t.letter).join('');
+    let total = chain.reduce((s, t) => s + t.basePts * t.tier.mult, 0);
+    const isNewYear = NEW_YEAR_WORDS.has(word);
+    const isValid = ALL_VALID_WORDS.has(word);
+    const sameColor = chain.every(t => t.tier.name === chain[0].tier.name);
+    let bonus = isNewYear ? 6 : (isValid ? 3 : 0);
+    if (chain.length >= 5) bonus += 3;
+    if (sameColor) bonus += 3;
+    return { word, pts: total + bonus, isNewYear, isValid };
+  }
+
+  function commitWordTurn(chain) {
+    if (!canPlay()) return;
+    const result = scoreChain(chain);
+    if (!result.isValid) {
+      document.getElementById('game-status').textContent = `"${result.word}" isn't in the word list. No turn used, try again!`;
+      return;
+    }
+    const rec = findRec(state.session.nickname);
+    chain.forEach(t => { t.claimed = true; });
+    state.totalTurnsUsed++;
+    rec.turnsUsed++;
+    rec.wordsCount++;
+    if (result.isNewYear) rec.nyWordsCount++;
+    state.session.score += result.pts;
+    rec.score = state.session.score;
+    state.session.spelledWords.unshift({ word: result.word, pts: result.pts, isNewYear: result.isNewYear });
+    saveState(); renderAll();
+  }
+
+  /* ---------- Init ---------- */
+  (async function init() {
+    try {
+      let saved = null;
+      try { saved = sanitizeState(JSON.parse(readStorage(STORE_KEY) || 'null')); } catch (_) {}
+      state = saved || { hashAlgo: 'SHA-256', totalTurnsUsed: 0, nicknames: {}, session: null };
+      document.getElementById('hash-algo-select').value = state.hashAlgo;
+      setupPointerHandlers();
+      renderAll();
+    } catch (err) {
+      document.getElementById('game-status').textContent = `Startup notice: ${err.message}`;
+    }
+  })();
+</script>
