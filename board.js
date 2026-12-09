@@ -1,6 +1,10 @@
 /* ===== Game modes, nickname, timer and leaderboards (loads last) ===== */
 const MODES={unl:{label:'Unlimited',short:'∞',ms:0},m10:{label:'10 Minute',short:'10:00',ms:600000},m5:{label:'5 Minute',short:'5:00',ms:300000}};
 const MODE_KEYS=['unl','m10','m5'];
+
+/* Clear any run left over from an older version (it has no mode or nickname) */
+if(S.active&&!(S.players[S.active]&&MODES[S.players[S.active].mode])){S.active=null;S.players={};S.queue=[];save()}
+
 const LB_KEY='ny_sphere_lb1',NICK_KEY='ny_sphere_nick',LB_STORE=100,LB_SHOW=25;
 let curMode='unl',viewMode='unl',lastEntry=null,lastMsg='';
 let LB;try{LB=JSON.parse(rd(LB_KEY)||'null')}catch(_){}
@@ -137,7 +141,7 @@ function render(){
   const a=S.players[S.active],mode=a?a.mode:viewMode;
   const total=MODE_KEYS.reduce((s,k)=>s+LB[k].length,0);
   $('spots').textContent=total?`${total} scores saved on this device`:'Be the first on the leaderboard!';
-  $('hScore').textContent=a?a.score:0;$('hNick').textContent=a?a.nick:'No player';
+  $('hScore').textContent=a?a.score:0;$('hNick').textContent=a?a.nick:'Nickname';
   $('hPool').textContent=a?a.words:0;
   $('hQ').textContent=MODES[a?a.mode:curMode].short;
   $('boardTitle').textContent='Top 10 · '+MODES[mode].label;
