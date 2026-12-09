@@ -75,3 +75,13 @@ canvas{touch-action:none;max-width:100%;cursor:grab}
 .pickrow{display:flex;gap:8px;align-items:stretch}
 #picked{flex:1;display:flex;align-items:center;justify-content:center;background:#060913;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:.82rem;font-weight:800;color:var(--gold);min-width:0}
 .pickrow button{flex:0 0 96px;font-size:1rem}
+/* Leaderboards (screen 3) */
+.item.me{border-color:var(--lime);background:#12301f}
+.list.tall{max-height:none}
+.page{max-width:640px;margin:auto;padding:14px}
+#lbResult{font-weight:800;color:var(--gold);font-size:.9rem;min-height:1.2em;text-align:center}
+
+/* Stopwatch-style clock */
+#hTurns{font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:.98rem}
+#timeBar{display:none;height:6px;background:#060913;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#timeFill{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--lime),var(--acc))}
