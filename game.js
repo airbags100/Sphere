@@ -1,41 +1,51 @@
-const MAX_POOL=1000,PER_NICK=10,MAX_Q=40,MAX_CHAIN=6,MAX_PLAYERS=100,KEY='ny_sphere_p2b',PASS='Codex5.0';
+const MAX_POOL=1000,PER_NICK=10,MAX_Q=40,MAX_CHAIN=10,MAX_PLAYERS=100,KEY='ny_sphere_p2d',PASS='Codex5.0';
+
+/* Each resolution idea -> the items you'd use for it */
 const RES={
- 'Health':['Walk 10 minutes every day','Drink more water','Sleep a full 8 hours','Stretch every morning'],
- 'Money':['Save a little every week','Cook at home more often','Track my spending','Skip one impulse buy a month'],
- 'Learning':['Learn a new word every day','Read one book a month','Pick up a new skill','Practice a new language'],
- 'Fun':['Try a brand-new hobby','Play more games with friends','Take a spontaneous trip','Dance more often'],
- 'Kindness':['Call a friend every week','Do one kind act a week','Volunteer once this year','Say thank you more'],
- 'Calm':['Declutter one drawer a week','Spend less time scrolling','Meditate 5 minutes a day','Get outside every day']
+ 'Sports':[['Play football every week','FOOTBALL HELMET JERSEY CLEATS PADS FIELD CONES WHISTLE GLOVES SHORTS'],['Play soccer with friends','SOCCER CLEATS BALL NET GOAL JERSEY SHORTS SOCKS WHISTLE CONES GUARDS'],['Start jogging with a partner','PARTNER SNEAKERS SHOES SOCKS WATCH TRAIL TRACK BOTTLE HEADBAND SHORTS PACE LEASH'],['Walk every morning','ALARM SHOES SNEAKERS SOCKS TRAIL PARK LEASH STEPS HAT JACKET WATCH PEDOMETER'],['Swim more laps','POOL GOGGLES TRUNKS TOWEL CAP LANES FLOAT SWIMSUIT SANDALS'],['Bike to work','BIKE HELMET PEDAL CHAIN LOCK BELL TIRE PUMP LIGHTS'],['Do yoga','YOGA MAT BLOCK STRAP TOWEL BOLSTER CUSHION BLANKET']],
+ 'Kitchen':[['Cook at home more','CUTLERY TUPPERWARE TIMER TOASTER STEAMER KNIFE SPOON FORK PAN POT OVEN STOVE APRON WHISK LADLE BLENDER PLATE BOWL'],['Meal prep every Sunday','TUPPERWARE CONTAINER LABELS FRIDGE FREEZER BAGS TRAY SCALE TIMER KNIFE BOARD'],['Eat more vegetables','SALAD CARROT KALE SPINACH BROCCOLI BEANS PEAS CORN ONION PEPPER TOMATO CELERY'],['Drink more water','BOTTLE FILTER CUP GLASS STRAW TUMBLER PITCHER ICE LEMON']],
+ 'Music & Art':[['Learn an instrument','VIOLIN PIANO GUITAR DRUMS FLUTE BANJO CELLO HARP TUBA BASS STRINGS TUNER STAND SHEET METRONOME'],['Sing in a choir','CHOIR MIC MICROPHONE LYRICS SCORE STAGE ROBE SPEAKER'],['Paint or draw weekly','BRUSH EASEL PAINT CANVAS PENCIL PALETTE INK MARKER SKETCHPAD']],
+ 'Work & Money':[['Get organized at work','COMPUTER STAMPS ENVELOPES BILLS DESK LAPTOP PRINTER INVOICE FILE FOLDER STAPLER PEN PAPER BINDER CALENDAR'],['Save money every week','WALLET COINS CASH JAR BUDGET BANK CARD RECEIPT SAFE PIGGY LEDGER'],['Pay off my debt','BILLS LOAN CARD STATEMENT CHECK LEDGER ENVELOPE STAMPS CALCULATOR']],
+ 'Learning':[['Read more books','BOOK NOVEL LIBRARY SHELF LAMP BOOKMARK GLASSES KINDLE TABLET PAGE'],['Learn a new language','DICTIONARY FLASHCARDS HEADPHONES NOTEBOOK PEN CLASS APP'],['Write every day','JOURNAL PEN PAPER NOTEBOOK PENCIL DIARY LAPTOP KEYBOARD']],
+ 'Home & Calm':[['Declutter the house','BROOM MOP BUCKET SPONGE VACUUM DUSTER BASKET BINS BOXES LABELS HANGERS TRASH BAGS'],['Sleep a full 8 hours','PILLOW BLANKET MATTRESS ALARM MASK LAMP SHEETS PAJAMAS'],['Meditate every day','CUSHION CANDLE MAT TIMER INCENSE BELL BLANKET'],['Spend less time on screens','PHONE TABLET TIMER LAPTOP REMOTE BOOK PUZZLE'],['Garden and get outside','SHOVEL RAKE SEEDS HOSE GLOVES POTS SOIL TROWEL HAT BOOTS TENT']],
+ 'Kind & Travel':[['Volunteer more','APRON GLOVES VEST BADGE VAN CRATE BOXES'],['Write to friends','CARD STAMPS ENVELOPE LETTER GIFT BOW PEN POSTCARD'],['Take a trip','SUITCASE PASSPORT TICKET MAP CAMERA BACKPACK TENT COMPASS HOTEL']]
 };
-const ALLRES=Object.values(RES).flat();
-const NY=new Set('AULD BALL BELL BLOW BOOM BOWL BURN CAKE CHEF CHIC CHIME CLAP CLINK CLOCK COUNT CROWD DANCE DAWN DROP EVE FALL FEST FIRE FIZZ FLARE FLOW FLUTE FRESH FROST GALA GIFT GLAM GLINT GLOW GOLD GONG HOPE HOUR JOY KISS LATE LIGHT LIVE LUCK MAKE MINT NEW NOISE NOW OPEN PARTY PAST PEACE POP RAISE RENEW RESET RING RISE ROAR SHINE SHOW SING SNOW SPARK STAR START STRIKE SWING TIME TOAST TONIGHT TRUE WISH YEAR YEARS ZERO CHEER'.split(' '));
-const GEN=new Set(('ACE ACT ADD AGE AID AIM AIR ALE ALL AND ANT APE ARC ARE ARK ARM ART ASH ASK ATE AWE AXE BAD BAG BAN BAR BAT BAY BED BEE BET BIG BIT BOW BOX BOY BUD BUG BUS BUT BUY CAB CAN CAP CAR CAT COD COG CON COW CRY CUB CUE CUP CUT DAD DAY DEN DEW DID DIE DIG DIM DIP DOG DOT DRY DUE DUG DUO EAR EAT EEL EGG ELF ELK ELM END ERA EYE FAN FAR FAT FEE FEW FIG FIN FIT FIX FLY FOG FOR FOX FRY FUN FUR GAP GAS GEM GET GOT GUM GUN GUY HAD HAM HAS HAT HAY HEN HER HID HIM HIP HIS HIT HOP HOT HOW HUB HUE HUG HUT ICE ILL INK INN ION IVY JAM JAR JAW JET JOB JOG JUG KEY KID KIT LAB LAP LAW LAY LED LEG LET LID LIP LIT LOG LOT LOW MAD MAN MAP MAT MAY MEN MET MIX MUD MUG NAP NET NOT NUT OAK OAR OAT ODD OFF OIL OLD ONE OUR OUT OWL OWN PAD PAN PAT PAW PAY PEA PEN PET PIE PIG PIN PIT POT PUB PUP PUT RAG RAM RAN RAT RAW RAY RED RIB RID RIG RIM RIP ROB ROD ROW RUB RUG RUN SAD SAT SAW SAY SEA SEE SET SEW SHY SIP SIR SIT SIX SKI SKY SLY SON SPA SPY SUB SUM SUN TAB TAG TAN TAP TAR TAX TEA TEN THE TIE TIN TIP TOE TOO TOP TOY TRY TUB TUG TWO URN USE VAN VET VIA VOW WAR WAS WAX WAY WEB WED WET WHO WHY WIG WIN WIT WOE WON WOW YES YET YOU ZAP ZEN ZIP ZOO '+
-'ABLE AREA BACK BAND BANK BASE BEAR BEAT BEST BIRD BLUE BOAT BONE BOOK CARD CARE CITY COLD COME COOL DARK DEAR DEEP DOOR DOWN DREAM EACH EAST EASY FAIR FARM FAST FIND FISH FOOD FOUR FREE GAME GOOD GREAT HAND HEAR HEART HELP HOME IDEA JUMP KEEP KIND LAKE LAND LEAF LOVE MIND MOON NAME NEAR NEST NOTE OVER PAGE PARK PLAN PLAY RAIN READ REAL REST ROAD ROCK ROSE SAFE SEED SHIP SONG STAY TAKE TALK TEAM TREE WALK WARM WAVE WIND WORD WORK ZONE '+
-'ALERT BEACH BRAVE CLEAR EARTH FLAME FLOAT GRACE HAPPY MAGIC MUSIC NIGHT OCEAN PEARL PLANT QUIET RIVER SMILE SOUND STONE SWEET TRAIN WATER WORLD').split(' '));
-const VALID=new Set([...NY,...GEN]);
-const HEXPOOL='TTTNNNRRRSSSLLLDDGGHHCCMMPPBBFWYKVJXQZEEAAI';
-const PENTPOOL='EEEEAAAIIOOU';
+const ITEMS={},VALID=new Set(),ALLRES=[];
+for(const c in RES)RES[c].forEach(([t,w])=>{
+  ITEMS[t]=new Set(w.split(' '));ALLRES.push(t);
+  w.split(' ').forEach(x=>VALID.add(x));
+});
+
+/* Letter odds come from the word list itself */
+const CNT={};[...VALID].forEach(w=>[...w].forEach(l=>{CNT[l]=(CNT[l]||0)+1}));
+const LETTERS=Object.keys(CNT),VOWELS=LETTERS.filter(l=>'AEIOU'.includes(l));
+function weighted(keys){
+  const tot=keys.reduce((s,k)=>s+CNT[k],0);let r=Math.random()*tot;
+  for(const k of keys){r-=CNT[k];if(r<=0)return k}
+  return keys[0];
+}
 const PTS={E:1,A:1,I:1,O:1,N:1,R:1,T:1,L:1,S:1,D:2,G:2,H:2,C:2,M:2,P:2,U:2,B:3,F:3,W:3,Y:3,K:4,V:4,J:5,X:5,Q:6,Z:6};
 const TIERS=[['Cyan','#0891b2',1],['Cyan','#0891b2',1],['Lime','#059669',2],['Gold','#d97706',3],['Neon','#a21caf',4]];
+const SIZEK={3:.62,4:.8,5:1};
 
 const $=id=>document.getElementById(id);
 const say=m=>{$('status').textContent=m};
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function myItems(){const p=S.players[S.active];return p&&ITEMS[p.resolution]?ITEMS[p.resolution]:null}
 
-/* ---------- Screen router (1 = welcome + picker, 2 = game) ---------- */
 function show(n){
   ['screen1','screen2'].forEach((id,i)=>$(id).classList.toggle('hidden',i!==n-1));
   window.scrollTo(0,0);
   if(n===2)resize();
 }
 
-/* ---------- Soccer ball geometry (12 pentagons + 20 hexagons) ---------- */
+/* ---------- Rhombicosidodecahedron: 12 pentagons + 30 squares + 20 triangles ---------- */
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm=a=>{const l=Math.hypot(...a);return a.map(x=>x/l)};
-function buildBall(){
+function buildSolid(){
   const ph=(1+Math.sqrt(5))/2,seen=new Set(),V=[];
-  [[0,1,3*ph],[1,2+ph,2*ph],[ph,2,2*ph+1]].forEach(b=>{
+  [[1,1,ph**3],[ph**2,ph,2*ph],[2+ph,0,ph**2]].forEach(b=>{
     for(let s=0;s<8;s++){
       const v=[b[0]*(s&1?1:-1),b[1]*(s&2?1:-1),b[2]*(s&4?1:-1)];
       [[v[0],v[1],v[2]],[v[1],v[2],v[0]],[v[2],v[0],v[1]]].forEach(q=>{
@@ -60,13 +70,13 @@ function buildBall(){
     for(let e=0;e<corners.length;e++){
       const a=corners[e],b=corners[(e+1)%corners.length];
       for(let s=0;s<5;s++){const t=s/5;outline.push(norm(a.map((x,i)=>x*(1-t)+b[i]*t)))}}
-    return{vi,center:c,outline,nb:[],pent:vi.length===5};
+    return{vi,center:c,outline,nb:[],pent:vi.length===5,sides:vi.length};
   });
   tiles.forEach((a,i)=>tiles.forEach((b,j)=>{
     if(i<j&&a.vi.filter(x=>b.vi.includes(x)).length>=2){a.nb.push(j);b.nb.push(i)}}));
   return tiles;
 }
-const GEO=buildBall();
+const GEO=buildSolid();
 
 /* ---------- Saved state ---------- */
 const mem={};const rd=k=>{try{return localStorage.getItem(k)}catch(_){return mem[k]||null}};
@@ -76,8 +86,8 @@ if(!S||!S.players)S={pool:0,players:{},queue:[],active:null,nextId:1,mine:null};
 const save=()=>wr(KEY,JSON.stringify(S));
 let tiles=[],run={score:0,words:[]},chain=[];
 function newTile(g){
-  const src=g.pent?PENTPOOL:HEXPOOL,l=src[Math.random()*src.length|0];
-  return{letter:l,pts:PTS[l],tier:TIERS[Math.random()*TIERS.length|0]};
+  const l=g.pent?weighted(VOWELS):weighted(LETTERS);
+  return{letter:l,pts:PTS[l]||2,tier:TIERS[Math.random()*TIERS.length|0]};
 }
 function fillBoard(){tiles=GEO.map(newTile)}
 
@@ -161,14 +171,17 @@ function buildPicker(){
     b.onclick=()=>{curCat=c;buildPicker()};cats.append(b);
   });
   const sugs=$('sugs');sugs.replaceChildren();
-  RES[curCat].forEach(t=>{
-    const b=el('button','sug'+(t===picked?' on':''),t);
+  RES[curCat].forEach(([t,w])=>{
+    const b=el('button','sug'+(t===picked?' on':''));
+    b.append(el('span',null,t));
+    const preview=w.split(' ').slice(0,4).join(', ').toLowerCase()+'…';
+    b.append(el('small',null,'Items: '+preview));
     b.onclick=()=>{$('customRes').value='';setPicked(t)};sugs.append(b);
   });
 }
 $('surprise').onclick=()=>{
   const t=ALLRES[Math.random()*ALLRES.length|0];
-  for(const c in RES)if(RES[c].includes(t))curCat=c;
+  for(const c in RES)if(RES[c].some(r=>r[0]===t))curCat=c;
   $('customRes').value='';setPicked(t);
 };
 $('customRes').oninput=e=>{setPicked(e.target.value.trim().replace(/[<>]/g,''))};
@@ -238,17 +251,17 @@ function draw(){
   const inChain=new Set(chain),tail=chain[chain.length-1];
   proj.forEach(p=>{
     const t=tiles[p.i],g=GEO[p.i],front=p.z>0;
-    ctx.globalAlpha=front?1:.16;
+    ctx.globalAlpha=front?1:.14;
     ctx.beginPath();p.pts.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();
     const sel=inChain.has(p.i),next=front&&chain.length&&chain.length<MAX_CHAIN&&!sel&&GEO[tail].nb.includes(p.i);
     ctx.fillStyle=sel?'#f8fafc':t.tier[1];ctx.fill();
     if(front){ctx.fillStyle=`rgba(0,0,0,${Math.max(0,1-p.z)*.6})`;ctx.fill()}
     ctx.lineJoin='round';
-    ctx.lineWidth=(sel||next?4:g.pent?3:2)*dpr;
+    ctx.lineWidth=(sel||next?3.5:g.pent?3:1.8)*dpr;
     ctx.strokeStyle=sel?'#ffd000':next?'#ffffff':g.pent?'#ffd000':'#060913';ctx.stroke();
     if(front){
       const cxp=p.pts.reduce((s,q)=>s+q[0],0)/p.pts.length,cyp=p.pts.reduce((s,q)=>s+q[1],0)/p.pts.length;
-      const fs=rad*.15*(.5+.5*p.z);
+      const fs=rad*.15*(.5+.5*p.z)*(SIZEK[g.sides]||.8);
       ctx.fillStyle=sel?'#060913':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.font=`900 ${fs}px system-ui`;ctx.fillText(t.letter,cxp,cyp-fs*.1);
       ctx.font=`700 ${fs*.4}px system-ui`;ctx.fillText(t.pts*t.tier[2],cxp,cyp+fs*.62);
@@ -275,10 +288,12 @@ function loop(){
   requestAnimationFrame(loop);
 }
 function updatePreview(){
-  const w=chain.map(i=>tiles[i].letter).join('');
+  const w=chain.map(i=>tiles[i].letter).join(''),mine=myItems();
   $('word').textContent=w||'---';
-  $('hint').textContent=!w?'Drag to spin. Tap touching letters in order.':
-    w.length<3?`Need ${3-w.length} more letter(s)`:NY.has(w)?'★ New Year word! Tap last letter or Submit':VALID.has(w)?'✓ Valid word. Tap last letter or Submit':'Not a word yet';
+  $('hint').textContent=!w?'Drag to spin. Tap touching letters in order (up to 10).':
+    w.length<3?`Need ${3-w.length} more letter(s)`:
+    mine&&mine.has(w)?'★ Item for YOUR resolution! Tap last letter or Submit':
+    VALID.has(w)?'✓ Resolution item. Tap last letter or Submit':'Not an item word yet';
 }
 function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr]}
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);down=true;moved=0;vel=[0,0];last=[e.clientX,e.clientY];startPt=pos(e)};
@@ -313,17 +328,17 @@ function submit(){
 function commit(c){
   const p=S.players[S.active];if(!p||p.turns>=PER_NICK||S.pool>=MAX_POOL)return;
   const word=c.map(i=>tiles[i].letter).join('');
-  if(!VALID.has(word)){say(`"${word}" isn't in the word list. Try again — no turn used.`);return}
-  const isNY=NY.has(word);
+  if(!VALID.has(word)){say(`"${word}" isn't an item on the list. Try again — no turn used.`);return}
+  const mine=myItems(),isMine=!!(mine&&mine.has(word));
   let pts=c.reduce((s,i)=>s+tiles[i].pts*tiles[i].tier[2],0);
-  pts+=isNY?6:3;
-  if(c.length>=5)pts+=3;
+  pts+=isMine?6:3;
+  if(c.length>=9)pts+=10;else if(c.length>=7)pts+=6;else if(c.length>=5)pts+=3;
   if(c.every(i=>tiles[i].tier[0]===tiles[c[0]].tier[0]))pts+=3;
   const pents=c.filter(i=>GEO[i].pent).length;pts+=pents*2;
   c.forEach(i=>tiles[i]=newTile(GEO[i]));
-  p.turns++;p.words++;p.score+=pts;if(isNY)p.ny++;S.pool++;
-  run.score=p.score;run.words.unshift({word,pts,isNY});
-  say(`${word} +${pts}!${pents?` (${pents} pentagon bonus)`:''}`);
+  p.turns++;p.words++;p.score+=pts;if(isMine)p.ny++;S.pool++;
+  run.score=p.score;run.words.unshift({word,pts,isNY:isMine});
+  say(`${word} +${pts}!${isMine?' (your resolution!)':''}${pents?` (${pents} pentagon bonus)`:''}`);
   if(p.turns>=PER_NICK){save();setTimeout(advance,1200)}else save();
   render();
 }
@@ -352,7 +367,7 @@ function render(){
   if(!ranked.length)b.append(el('div','muted','Scores appear after the first word.'));
   ranked.forEach((p,i)=>{
     const d=el('div','item'+(i===0?' first':'')),l=el('div');
-    l.append(el('span',null,`#${i+1} ${p.nick}`),el('small',null,`Turns ${p.turns}/${PER_NICK} • ${p.words} words (${p.ny} ★)`));
+    l.append(el('span',null,`#${i+1} ${p.nick}`),el('small',null,`Turns ${p.turns}/${PER_NICK} • ${p.words} words (${p.ny} ★ on target)`));
     d.append(l,el('span','s',p.score));b.append(d);
   });
   $('wc').textContent=run.words.length+' words';
