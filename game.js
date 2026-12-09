@@ -1,4 +1,4 @@
-const MAX_POOL=1000,PER_NICK=10,MAX_Q=40,MAX_CHAIN=6,MAX_PLAYERS=100,KEY='ny_sphere_p2',PASS='Codex5.0';
+const MAX_POOL=1000,PER_NICK=10,MAX_Q=40,MAX_CHAIN=6,MAX_PLAYERS=100,KEY='ny_sphere_p2b',PASS='Codex5.0';
 const RES={
  'Health':['Walk 10 minutes every day','Drink more water','Sleep a full 8 hours','Stretch every morning'],
  'Money':['Save a little every week','Cook at home more often','Track my spending','Skip one impulse buy a month'],
@@ -22,11 +22,11 @@ const $=id=>document.getElementById(id);
 const say=m=>{$('status').textContent=m};
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 
-/* ---------- Screen router ---------- */
+/* ---------- Screen router (1 = welcome + picker, 2 = game) ---------- */
 function show(n){
-  ['screen1','screen2','screen3'].forEach((id,i)=>$(id).classList.toggle('hidden',i!==n-1));
+  ['screen1','screen2'].forEach((id,i)=>$(id).classList.toggle('hidden',i!==n-1));
   window.scrollTo(0,0);
-  if(n===3)resize();
+  if(n===2)resize();
 }
 
 /* ---------- Soccer ball geometry (12 pentagons + 20 hexagons) ---------- */
@@ -72,7 +72,7 @@ const GEO=buildBall();
 const mem={};const rd=k=>{try{return localStorage.getItem(k)}catch(_){return mem[k]||null}};
 const wr=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){mem[k]=v}};
 let S;try{S=JSON.parse(rd(KEY)||'null')}catch(_){}
-if(!S||!S.players)S={pool:0,players:{},queue:[],active:null};
+if(!S||!S.players)S={pool:0,players:{},queue:[],active:null,nextId:1,mine:null};
 const save=()=>wr(KEY,JSON.stringify(S));
 let tiles=[],run={score:0,words:[]},chain=[];
 function newTile(g){
@@ -130,7 +130,7 @@ function tickClock(){
 $('calBtn').onclick=()=>{const c=$('cal');c.style.display=c.style.display==='block'?'none':'block'};
 setInterval(tickClock,1000);
 
-/* ---------- Players and waitlist ---------- */
+/* ---------- Players (anonymous: Player 1, Player 2, ...) ---------- */
 function activate(key){
   S.active=key;run={score:0,words:[]};chain=[];fillBoard();
   say(`${S.players[key].nick}, you're up! ${PER_NICK-S.players[key].turns} turns left.`);
@@ -141,48 +141,17 @@ function advance(){
     const k=S.queue.shift();
     if(S.players[k]&&S.players[k].turns<PER_NICK)activate(k);
   }
-  if(!S.active)say('Run finished. Waitlist empty. Join to play.');
+  if(!S.active)say('Run finished. Waitlist empty. Get in line to play.');
   save();render();
-}
-function validate(raw){
-  const nick=String(raw||'').trim().replace(/[<>]/g,'');
-  if(!nick)return{err:'Enter a nickname first.'};
-  if(S.pool>=MAX_POOL)return{err:'All 1,000 pool turns are used.'};
-  const key=nick.toLowerCase(),ex=S.players[key];
-  if(!ex&&Object.keys(S.players).length>=MAX_PLAYERS)return{err:'All 100 spots are taken.'};
-  if(ex&&ex.turns>=PER_NICK)return{err:`${ex.nick} already used all ${PER_NICK} turns.`};
-  if(S.active===key||S.queue.includes(key))return{err:`${nick} is already in line.`};
-  if(S.active&&S.queue.length>=MAX_Q)return{err:'Waitlist is full (40).'};
-  return{nick,key};
 }
 function fail(m){say(m);$('entryMsg').textContent=m;return false}
 
-/* ---------- Screen 1 -> Screen 2 ---------- */
-let pending=null,picked='',curCat=Object.keys(RES)[0],cameFrom=1;
-function begin(src,from){
-  const raw=$(src).value;
-  const k=String(raw||'').trim().replace(/[<>]/g,'').toLowerCase();
-  if(k&&S.active===k){$(src).value='';$('entryMsg').textContent='';show(3);say('Welcome back!');return}
-  const r=validate(raw);
-  if(r.err)return fail(r.err);
-  pending=r.nick;cameFrom=from;
-  $('entryMsg').textContent='';
-  $('customRes').value='';
-  $('hello').textContent=`Welcome, ${pending}! Choose a resolution before the game starts.`;
-  setPicked('');show(2);
-}
-$('entryBtn').onclick=()=>begin('entryNick',1);
-$('entryNick').onkeydown=e=>{if(e.key==='Enter')begin('entryNick',1)};
-$('joinBtn').onclick=()=>begin('nick',3);
-$('nick').onkeydown=e=>{if(e.key==='Enter')begin('nick',3)};
-$('watchBtn').onclick=()=>{$('entryMsg').textContent='';show(3)};
-$('homeBtn').onclick=()=>show(1);
-
-/* ---------- Screen 2: resolution picker ---------- */
+/* ---------- Screen 1: resolution picker + Play ---------- */
+let picked='',curCat=Object.keys(RES)[0];
 function setPicked(txt){
   picked=txt;
   $('picked').textContent=picked?'🎯 '+picked:'Nothing chosen yet';
-  $('startBtn').disabled=!picked;
+  $('playBtn').disabled=!picked;
   buildPicker();
 }
 function buildPicker(){
@@ -203,23 +172,34 @@ $('surprise').onclick=()=>{
   $('customRes').value='';setPicked(t);
 };
 $('customRes').oninput=e=>{setPicked(e.target.value.trim().replace(/[<>]/g,''))};
-$('backBtn').onclick=()=>show(cameFrom);
-$('startBtn').onclick=()=>{
-  const r=validate(pending);
-  if(r.err){show(cameFrom);return fail(r.err)}
-  if(!picked)return;
-  const p=S.players[r.key]||(S.players[r.key]={nick:r.nick,turns:0,score:0,words:0,ny:0});
-  p.resolution=picked;
-  if(!S.active)activate(r.key);
-  else{S.queue.push(r.key);say(`${p.nick} is #${S.queue.length} on the waitlist.`)}
+
+function play(){
+  if(!picked)return fail('Choose a resolution first.');
+  if(S.mine&&S.players[S.mine]&&(S.active===S.mine||S.queue.includes(S.mine))){
+    $('entryMsg').textContent='';show(2);
+    return say(S.active===S.mine?'You are playing now.':`You are #${S.queue.indexOf(S.mine)+1} in line.`);
+  }
+  if(S.pool>=MAX_POOL)return fail('All 1,000 pool turns are used.');
+  if(Object.keys(S.players).length>=MAX_PLAYERS)return fail('All 100 spots are taken.');
+  if(S.active&&S.queue.length>=MAX_Q)return fail('Waitlist is full (40).');
+  const id=S.nextId||1;S.nextId=id+1;
+  const key='p'+id;
+  const p=S.players[key]={nick:'Player '+id,turns:0,score:0,words:0,ny:0,resolution:picked};
+  S.mine=key;
+  if(!S.active)activate(key);
+  else say(`${p.nick}: you are #${S.queue.push(key)} on the waitlist.`);
   save();render();
-  $('entryNick').value='';$('nick').value='';$('entryMsg').textContent='';
-  show(3);
-};
+  $('entryMsg').textContent='';$('customRes').value='';setPicked('');
+  show(2);
+}
+$('playBtn').onclick=play;
+$('watchBtn').onclick=()=>{$('entryMsg').textContent='';show(2)};
+$('homeBtn').onclick=()=>show(1);
+$('joinBtn').onclick=()=>show(1);
 
 /* ---------- Passcode box (screen 1): I wish... ---------- */
 function resetAll(){
-  S={pool:0,players:{},queue:[],active:null};
+  S={pool:0,players:{},queue:[],active:null,nextId:1,mine:null};
   chain=[];run={score:0,words:[]};
   fillBoard();save();render();updatePreview();
   const m='All entrants cleared. 100 spots are open again.';
@@ -233,7 +213,7 @@ function tryPass(e){
 }
 $('secret').onkeydown=e=>{if(e.key==='Enter'||e.keyCode===13){e.preventDefault();tryPass(e)}};
 
-/* ---------- Screen 3: ball ---------- */
+/* ---------- Screen 2: ball ---------- */
 const cv=$('cv'),ctx=cv.getContext('2d');let size=520,dpr=1;
 function resize(){
   size=Math.min($('stage').clientWidth-4||520,620);dpr=window.devicePixelRatio||1;
@@ -291,7 +271,7 @@ function hit(x,y){
 function loop(){
   if(!down&&(Math.abs(vel[0])>1e-4||Math.abs(vel[1])>1e-4)){spin(vel[0],vel[1]);vel=vel.map(v=>v*.95)}
   else if(!down&&!S.active)spin(.003,0);
-  if(!$('screen3').classList.contains('hidden'))draw();
+  if(!$('screen2').classList.contains('hidden'))draw();
   requestAnimationFrame(loop);
 }
 function updatePreview(){
@@ -316,7 +296,7 @@ cv.onpointerup=e=>{
 cv.onpointercancel=()=>{down=false};
 
 function tap(i){
-  if(!S.active){say('Join the waitlist to play.');return}
+  if(!S.active){say('Get in line to play.');return}
   const tail=chain[chain.length-1];
   if(chain.length&&i===tail){chain.length>=3?submit():chain.pop()}
   else if(chain.length>1&&i===chain[chain.length-2])chain.pop();
@@ -326,7 +306,7 @@ function tap(i){
   updatePreview();
 }
 function submit(){
-  if(!S.active)return say('Join the waitlist to play.');
+  if(!S.active)return say('Get in line to play.');
   if(chain.length<3)return say('Pick at least 3 touching letters.');
   const c=chain;chain=[];updatePreview();commit(c);
 }
@@ -363,7 +343,7 @@ function render(){
   if(a){const d=el('div','item first');d.append(el('span',null,'▶ '+a.nick),el('span','s','Playing'));q.append(d)}
   S.queue.forEach((k,i)=>{
     const pl=S.players[k],d=el('div','item');
-    d.append(el('span',null,`#${i+1} ${pl.nick}`),el('span','muted',`${pl.turns}/${PER_NICK}`));q.append(d);
+    d.append(el('span',null,`#${i+1} ${pl.nick}`),el('span','muted','waiting'));q.append(d);
   });
   if(!a&&!S.queue.length)q.append(el('div','muted','Nobody waiting.'));
   const ranked=Object.values(S.players).filter(p=>p.turns>0).sort((x,y)=>y.score-x.score||y.turns-x.turns);
@@ -371,4 +351,18 @@ function render(){
   const b=$('board');b.replaceChildren();
   if(!ranked.length)b.append(el('div','muted','Scores appear after the first word.'));
   ranked.forEach((p,i)=>{
-    const d=el('di
+    const d=el('div','item'+(i===0?' first':'')),l=el('div');
+    l.append(el('span',null,`#${i+1} ${p.nick}`),el('small',null,`Turns ${p.turns}/${PER_NICK} • ${p.words} words (${p.ny} ★)`));
+    d.append(l,el('span','s',p.score));b.append(d);
+  });
+  $('wc').textContent=run.words.length+' words';
+  const ch=$('chips');ch.replaceChildren();
+  run.words.forEach(w=>ch.append(el('span','chip'+(w.isNY?' ny':''),`${w.isNY?'★ ':''}${w.word} (+${w.pts})`)));
+}
+
+/* ---------- Start ---------- */
+fillBoard();
+if(S.active&&S.players[S.active]&&S.players[S.active].turns>=PER_NICK)advance();
+else if(!S.active&&S.queue.length)advance();
+buildSparkles();buildPicker();render();tickClock();loop();
+show(1);
