@@ -110,7 +110,7 @@ function updatePreview(){
   $('hint').textContent=!w?'Drag to spin. Tap touching letters in order (up to 10).':
     w.length<3?`Need ${3-w.length} more letter(s)`:
     mine&&mine.has(w)?'★ Item for YOUR resolution! Tap last letter or Submit':
-    VALID.has(w)?'✓ Resolution item. Tap last letter or Submit':'Not an item word yet';
+    VALID.has(w)?(run.words.some(x=>x.word===w)?'Already found':'✓ Valid word. Tap last letter or Submit'):'Not on the word list yet';
 }
 function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr]}
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);down=true;moved=0;vel=[0,0];followIdx=-1;last=[e.clientX,e.clientY];startPt=pos(e);aimLight(startPt[0],startPt[1])};
@@ -129,7 +129,7 @@ cv.onpointerup=e=>{
 cv.onpointercancel=()=>{down=false};
 
 function tap(i){
-  if(!S.active){say('Get in line to play.');return}
+  if(!S.active){say('Start a run to play.');return}
   const tail=chain[chain.length-1];
   if(chain.length&&i===tail){chain.length>=3?submit():chain.pop()}
   else if(chain.length>1&&i===chain[chain.length-2])chain.pop();
@@ -140,14 +140,15 @@ function tap(i){
   updatePreview();
 }
 function submit(){
-  if(!S.active)return say('Get in line to play.');
+  if(!S.active)return say('Start a run to play.');
   if(chain.length<3)return say('Pick at least 3 touching letters.');
   const c=chain;chain=[];followIdx=-1;updatePreview();commit(c);
 }
 function commit(c){
   const p=S.players[S.active];if(!p||p.turns>=PER_NICK||S.pool>=MAX_POOL)return;
   const word=c.map(i=>tiles[i].letter).join('');
-  if(!VALID.has(word)){say(`"${word}" isn't an item on the list. Try again — no turn used.`);return}
+  if(!VALID.has(word)){say(`"${word}" isn't on the word list. Try again — no turn used.`);return}
+  if(run.words.some(w=>w.word===word)){say(`You already found ${word}. Try a different word — no turn used.`);return}
   const mine=myItems(),isMine=!!(mine&&mine.has(word));
   let pts=c.reduce((s,i)=>s+tiles[i].pts*tiles[i].tier[2],0);
   pts+=isMine?6:3;
@@ -167,7 +168,7 @@ $('endBtn').onclick=()=>{if(S.active)advance()};
 $('clearBtn').onclick=()=>{chain=[];followIdx=-1;updatePreview()};
 $('submitBtn').onclick=()=>submit();
 
-/* ---------- Render ---------- */
+/* ---------- Render (replaced by board.js) ---------- */
 function render(){
   $('spots').textContent=`${Math.max(0,MAX_PLAYERS-Object.keys(S.players).length)} of ${MAX_PLAYERS} spots left`;
   const a=S.players[S.active];
