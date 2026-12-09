@@ -50,7 +50,7 @@ input{background:#060913;width:100%;outline:none;user-select:text;-webkit-user-s
 .cal-g .today{background:var(--acc);color:#060913;font-weight:900}
 #calNote{font-size:.72rem;font-weight:800;color:var(--gold);margin-top:6px}
 
-#stage{background:radial-gradient(circle at 50% 40%,#101a33,#060913);border:2px solid var(--line);border-radius:18px;display:flex;justify-content:center}
+#stage{background:radial-gradient(circle at 50% 40%,#101a33,#060913);border:2px solid var(--line);border-radius:18px;display:flex;justify-content:center;overflow:hidden}
 canvas{touch-action:none;max-width:100%;cursor:grab}
 .preview{display:flex;justify-content:space-between;align-items:center;background:#060913;border:2px solid var(--line);border-radius:12px;padding:8px 12px;min-height:42px;gap:8px}
 #word{font-size:1.2rem;font-weight:900;letter-spacing:3px;color:var(--gold)}#hint{font-size:.74rem;color:var(--mut);text-align:right}
