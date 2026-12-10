@@ -351,7 +351,7 @@ function bindInput(s){
   const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*s.dpr,(e.clientY-r.top)*s.dpr]};
   cv.onpointerdown=e=>{
     activeSphere=s.i;
-    cv.setPointerCapture(e.pointerId);
+    try{if(cv.setPointerCapture)cv.setPointerCapture(e.pointerId)}catch(_){}
     s.down=true;s.moved=0;s.vel=[0,0];s.followIdx=-1;
     s.last=[e.clientX,e.clientY];
     s.startPt=pos(e);
@@ -372,9 +372,11 @@ function bindInput(s){
   cv.onpointerup=()=>{
     if(!s.down)return;
     s.down=false;
-    if(s.moved<=10){
-      const h=hitTest(s,s.startPt[0],s.startPt[1]);
-      if(h>=0)tapTile(s,h);
+    if(s.moved<=10&&s.startPt){
+      try{
+        const h=hitTest(s,s.startPt[0],s.startPt[1]);
+        if(h>=0)tapTile(s,h);
+      }catch(err){say('Tap failed: '+err.message)}
     }
   };
   cv.onpointercancel=()=>{s.down=false};
