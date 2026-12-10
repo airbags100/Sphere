@@ -36,6 +36,25 @@ function weighted(keys){
 }
 function mkTile(l){return{letter:l,pts:PTS[l]||2,tier:TIERS[Math.random()*TIERS.length|0]}}
 
+/* ---------- Per-sphere lettering ----------
+   Letters are dealt fresh on each sphere instead of read off one fixed strip: the pool
+   is shuffled, turned and jittered, so two spheres on one screen show two alphabets and
+   the letters you can see could never all sit on a single sphere. Values and tiers stay
+   slot-for-slot equal, so a duel is still won on words, not on a luckier deal. */
+function sphereLayout(){
+  const a=LAYOUT.split('');
+  for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;const t=a[i];a[i]=a[j];a[j]=t}
+  const cut=Math.random()*a.length|0;
+  const out=a.slice(cut).concat(a.slice(0,cut));
+  for(let k=0;k<3;k++)out[Math.random()*out.length|0]=weighted(LETTERS);
+  let v=out.filter(l=>'AEIOU'.includes(l)).length;
+  for(let i=0;i<out.length&&v<9;i++){
+    if('AEIOU'.includes(out[i]))continue;
+    if(Math.random()<.55){out[i]=weighted(VOWELS);v++}
+  }
+  return out;
+}
+
 /* Active match: {mode,start,endAt,live,claimed:Map(word->playerIndex),players:[{nick,score,words,used,ny,items}]} */
 let M=null;
 const P=i=>M?M.players[i]:null;
