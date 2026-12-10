@@ -42,18 +42,17 @@ window.addEventListener('unhandledrejection',function(e){
   <div class="panel card">
     <h1 class="big">NEW YEAR SPHERE</h1>
     <div id="cdMini" class="mini"></div>
-    <p class="muted">Spin a sphere, tap touching tiles letter to letter and spell the gear for your resolution. Chains reach 10 letters, gold-edged pentagons score extra, and every sphere draws on one shared lexicon, so a word counts once per match.</p>
+    <p class="muted">Spin a sphere, tap touching tiles letter to letter and spell the gear for your resolution. Chains reach 10 letters, gold-edged pentagons score extra, and each sphere deals its own letters over one shared lexicon, so no two spheres ever read the same and a word counts once per match.</p>
     <div id="spots" class="gold-text">Ladder open — be the first climber.</div>
 
     <div class="lbl" style="margin-top:0">Nickname (required)</div>
     <input id="nick1" name="nyNick1" maxlength="16" placeholder="Player 1 nickname" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false">
 
-    <div class="lbl">How many spheres?</div>
+    <div class="lbl">2-Sphere</div>
     <div class="cats" id="playerPick">
       <button class="cat on" id="p1btn">1 Player</button>
-      <button class="cat" id="p2btn">2 Players · side by side</button>
+      <button class="cat" id="p2btn">2-Sphere</button>
     </div>
-    <input id="nick2" name="nyNick2" maxlength="16" placeholder="Player 2 nickname" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
 
     <div class="lbl">Match length</div>
     <div class="cats" id="modes"></div>
@@ -107,6 +106,10 @@ window.addEventListener('unhandledrejection',function(e){
  <div id="stageWrap" class="stages one">
   <div class="slot" id="slot0">
    <div class="phead"><span class="pname" id="p0name">Player 1</span><b class="ppts" id="p0score">0</b></div>
+   <div class="row mini ready" id="ready0">
+    <input id="p0nick" maxlength="16" placeholder="Player 1 nickname" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <button class="gold" id="p0start">Start</button>
+   </div>
    <div class="cvs" id="cv0"></div>
    <div class="pprev"><span class="pword" id="p0word">---</span><small class="phint" id="p0hint">Drag to spin. Tap touching letters.</small></div>
    <div class="row mini">
@@ -117,6 +120,10 @@ window.addEventListener('unhandledrejection',function(e){
   </div>
   <div class="slot" id="slot1" hidden>
    <div class="phead"><span class="pname" id="p1name">Player 2</span><b class="ppts" id="p1score">0</b></div>
+   <div class="row mini ready" id="ready1">
+    <input id="p1nick" maxlength="16" placeholder="Player 2 nickname" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <button class="gold" id="p1start">Start</button>
+   </div>
    <div class="cvs" id="cv1"></div>
    <div class="pprev"><span class="pword" id="p1word">---</span><small class="phint" id="p1hint">Drag to spin. Tap touching letters.</small></div>
    <div class="row mini">
