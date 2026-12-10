@@ -1,5 +1,5 @@
 /* ===== Setup screen, stage, match flow, scoring, clock ===== */
-let picked='',curCat=Object.keys(RES)[0],numPlayers=1,curMode='unl';
+let picked='',curCat=Object.keys(RES)[0],numPlayers=1,curMode='m10';
 
 function show(n){
   ['screen1','screen2','screen3'].forEach((id,i)=>$(id).classList.toggle('hidden',i!==n-1));
@@ -7,6 +7,10 @@ function show(n){
   if(n===2)resizeAll();
   if(n===3&&typeof drawLB==='function')drawLB();
   if(n!==2)setCd(false);
+  if(n!==2&&typeof staging!=='undefined'&&staging){
+    staging=false;readySides=[false,false];
+    const w=$('stageWrap');if(w)w.classList.remove('staging');
+  }
 }
 /* The countdown folds away during a match so both spheres get the height */
 function setCd(compact){
@@ -106,22 +110,19 @@ function setPicked(txt){
 }
 function refreshPlay(){
   const ok1=cleanNick($('nick1').value).length>=2;
-  const ok2=numPlayers<2||cleanNick($('nick2').value).length>=2;
-  $('playBtn').disabled=!(picked&&ok1&&ok2);
+  $('playBtn').disabled=!(picked&&ok1);
 }
 function setPlayers(n){
   numPlayers=n;
   $('p1btn').classList.toggle('on',n===1);
   $('p2btn').classList.toggle('on',n===2);
-  $('nick2').hidden=n<2;
   refreshPlay();
 }
 function fail(m){say(m);$('entryMsg').textContent=m;return false}
 
 $('nick1').oninput=refreshPlay;
-$('nick2').oninput=refreshPlay;
 $('p1btn').onclick=()=>setPlayers(1);
-$('p2btn').onclick=()=>setPlayers(2);
+$('p2btn').onclick=()=>openTwo();
 $('surprise').onclick=()=>{
   const t=ALLRES[Math.random()*ALLRES.length|0];
   for(const c in RES)if(RES[c].some(r=>r[0]===t))curCat=c;
@@ -151,13 +152,73 @@ function buildStage(n){
   resizeAll();
 }
 
+/* ---------- 2-Sphere: both Start buttons begin the clock ---------- */
+let staging=false,readySides=[false,false];
+
+function openTwo(){
+  if(M&&M.live){show(2);return say('A match is already running. Tap End Match to finish it.')}
+  if(!picked)return fail('Choose a resolution on the main screen first.');
+  M=null;staging=true;readySides=[false,false];
+  buildStage(2);
+  const wrap=$('stageWrap');
+  if(wrap)wrap.classList.add('staging');
+  [0,1].forEach(i=>{
+    const ni=$('p'+i+'nick'),st=$('p'+i+'start'),nm=$('p'+i+'name'),ht=$('p'+i+'hint');
+    if(ni){ni.value=i===0?cleanNick($('nick1').value):'';ni.disabled=false}
+    if(st)  {st.disabled=false;st.textContent='Start'}
+    if(nm)nm.textContent='Player '+(i+1);
+    const sc=$('p'+i+'score');if(sc)sc.textContent='0';
+    const wd=$('p'+i+'word');if(wd)wd.textContent='---';
+    if(ht)ht.textContent='Spin freely. Start when you are ready.';
+  });
+  show(2);setCd(true);resizeAll();
+  render();
+  $('hTime').textContent=fmtSW(0);
+  $('hTimeLbl').textContent=MODES[curMode].ms?'Time left':'Elapsed';
+  $('timeBar').style.display='none';
+  say('2-Sphere: type both nicknames, then press both Start buttons. Each sphere deals its own letters. The game is '+(MODES[curMode].ms?MODES[curMode].label:'Unlimited')+', set on the main screen.');
+}
+
+function startSide(i){
+  if(!staging)return;
+  const ni=$('p'+i+'nick'),st=$('p'+i+'start');
+  const nick=cleanNick(ni?ni.value:'');
+  if(nick.length<2){say('Player '+(i+1)+' needs a nickname of at least 2 characters.');return}
+  if(!spheres[i])return;
+  readySides[i]=true;
+  if(ni)ni.disabled=true;
+  if(st){st.disabled=true;st.textContent='Ready'}
+  const nm=$('p'+i+'name');if(nm)nm.textContent=nick;
+  const ht=$('p'+i+'hint');if(ht)ht.textContent='Waiting for the other sphere…';
+  if(readySides[0]&&readySides[1])beginDuel(nick);
+  else say(nick+' is ready. Waiting for the other Start.');
+}
+
+function beginDuel(lastNick){
+  const n0=cleanNick($('p0nick').value)||'Player 1';
+  const n1=cleanNick($('p1nick').value)||lastNick||'Player 2';
+  const now=Date.now(),m=MODES[curMode],items=ITEMS[picked]||new Set();
+  M={mode:curMode,start:now,endAt:m.ms?now+m.ms:0,live:true,claimed:new Map(),
+     seed:LAYOUT.split('').map(()=>Math.random()*TIERS.length|0),
+     players:[{nick:n0,score:0,words:[],used:new Set(),ny:0,items},
+              {nick:n1,score:0,words:[],used:new Set(),ny:0,items}]};
+  staging=false;readySides=[false,false];
+  const wrap=$('stageWrap');if(wrap)wrap.classList.remove('staging');
+  spheres.forEach(s=>{if(s){s.layout=sphereLayout();fillSphere(s);s.chain=[];s.followIdx=-1;s.vel=[0,0]}});
+  wr(NICK_KEY,n0);
+  [0,1].forEach(i=>{const ht=$('p'+i+'hint');if(ht)ht.textContent='Drag to spin. Tap touching letters.'});
+  render();tick();
+  say('Both spheres started. '+n0+' vs '+n1+' — '+m.label+'. Two alphabets, one lexicon.')
+}
+
 /* ---------- Match flow ---------- */
 function startMatch(){
   const nicks=[cleanNick($('nick1').value)];
-  if(numPlayers>1)nicks.push(cleanNick($('nick2').value));
   if(nicks.some(n=>n.length<2))return fail('Enter a nickname for each player (2 to 16 characters).');
   if(!picked)return fail('Choose a resolution first.');
   if(M&&M.live){show(2);return say('A match is already running. Tap End Match to finish it.')}
+  staging=false;readySides=[false,false];
+  {const w=$('stageWrap');if(w)w.classList.remove('staging')}
   wr(NICK_KEY,nicks[0]);
   const now=Date.now(),m=MODES[curMode],items=ITEMS[picked]||new Set();
   M={mode:curMode,start:now,endAt:m.ms?now+m.ms:0,live:true,claimed:new Map(),
@@ -169,6 +230,7 @@ function startMatch(){
   say(nicks.join(' vs ')+' — '+m.label+' match started.');
 }
 $('playBtn').onclick=startMatch;
+[0,1].forEach(i=>{const b=$('p'+i+'start');if(b)b.onclick=()=>startSide(i)});
 $('watchBtn').onclick=()=>{
   $('entryMsg').textContent='';
   if(!(M&&M.live)){M=null;buildStage(2)}
@@ -185,9 +247,9 @@ function finishMatch(reason){
   let msg='';
   if(ps.length===1){
     const p=ps[0];
-    const res=insertSolo(mode,{nick:p.nick,score:p.score,words:p.words.length,res:picked,t:Date.now()});
+    const res=p.score>0?insertSolo(mode,{nick:p.nick,score:p.score,words:p.words.length,res:picked,t:Date.now()}):null;
     msg=lead+p.nick+' scored '+p.score+' with '+p.words.length+(p.words.length===1?' word. ':' words. ');
-    if(p.score<=0)msg+='No ladder entry posted.';
+    if(!res)msg+='No ladder entry posted.';
     else if(!res.best)msg+='Your rung stays at '+res.entry.score+' points, rank #'+res.rank+'.';
     else if(res.rank<=LB_SHOW){
       const mv=res.move;
@@ -211,6 +273,7 @@ function finishMatch(reason){
   openResults();
 }
 $('endBtn').onclick=()=>{
+  if(staging){staging=false;readySides=[false,false];show(1);return}
   if(!M||!M.live){if(typeof openBoards==='function')openBoards();return}
   if(confirm('End the match and post the result?'))finishMatch('end');
 };
@@ -244,7 +307,12 @@ setInterval(tick,50);
 
 /* ---------- Chain + scoring ---------- */
 function tapTile(s,i){
-  if(!M||!M.live){say('Start a match to score words.');s.chain=[i];updatePreview(s.i);return}
+  if(!M||!M.live){
+    s.chain=[];
+    say(staging?'Press both Start buttons to begin.':'Start a match to score words.');
+    updatePreview(s.i);
+    return;
+  }
   const tail=s.chain[s.chain.length-1];
   if(s.chain.length&&i===tail){s.chain.length>=3?submitSphere(s.i):s.chain.pop()}
   else if(s.chain.length>1&&i===s.chain[s.chain.length-2])s.chain.pop();
