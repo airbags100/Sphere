@@ -1,206 +1,409 @@
-let proj=[];
-function draw(){
-  const t=performance.now()/1000,dt=Math.min(.05,t-lastT);lastT=t;
-  stepLight();
-  const W=size*dpr,Hh=H*dpr,rad=W*0.42*zoom,cx=W/2,cy=Hh/2,thr=1/camD+0.01;
-  const rimR=rad*camD/Math.sqrt(camD*camD-1),hue=(t*25)%360;
-  if(fx&&trail&&cv.width>0){
-    if(ghost.width!==cv.width||ghost.height!==cv.height){ghost.width=cv.width;ghost.height=cv.height}
-    else{gctx.clearRect(0,0,ghost.width,ghost.height);gctx.drawImage(cv,0,0)}
-  }
-  ctx.clearRect(0,0,W,Hh);
-  if(fx)drawBackground(t,dt,W,Hh);
-  const spinAng=spinAmount();
-  if(fx&&trail){
-    if(spinAng>0.003&&ghost.width===cv.width){
-      ctx.globalAlpha=Math.min(.4,spinAng*9);ctx.drawImage(ghost,0,0);ctx.globalAlpha=1;
-      emitTrail(spinAng,rad,cx,cy,t);
-    }
-    drawTrail(dt);
-  }
-  if(fx){
-    ctx.save();ctx.translate(cx,cy+rimR*1.02);ctx.scale(1,.18);
-    const sg=ctx.createRadialGradient(0,0,0,0,0,rimR*.9);
-    sg.addColorStop(0,'rgba(0,0,0,.55)');sg.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=sg;ctx.beginPath();ctx.arc(0,0,rimR*.9,0,6.283);ctx.fill();ctx.restore();
-    const hg=ctx.createRadialGradient(cx,cy,rimR*.8,cx,cy,rimR*1.45);
-    hg.addColorStop(0,hsl(hue,95,60,.45));hg.addColorStop(1,hsl(hue,95,60,0));
-    ctx.fillStyle=hg;ctx.beginPath();ctx.arc(cx,cy,rimR*1.45,0,6.283);ctx.fill();
-  }
-  const core=ctx.createRadialGradient(cx-rimR*.3,cy-rimR*.35,rimR*.1,cx,cy,rimR);
-  core.addColorStop(0,'#1b2750');core.addColorStop(1,'#050816');
-  ctx.fillStyle=core;ctx.beginPath();ctx.arc(cx,cy,rimR*.985,0,6.283);ctx.fill();
+/* ===== Setup screen, stage, match flow, scoring, clock ===== */
+let picked='',curCat=Object.keys(RES)[0],numPlayers=1,curMode='unl';
 
-  proj=GEO.map((tl,i)=>{
-    const c=rotP(tl.center);
-    return{i,n:c,z:c[2],front:c[2]>thr,sc:camD/(camD-c[2]),
-      pts:tl.outline.map(p=>{const q=rotP(p),s=camD/(camD-q[2]);return[cx+q[0]*rad*s,cy-q[1]*rad*s]})};
-  }).sort((a,b)=>a.z-b.z);
-  const inChain=new Set(chain),tail=chain[chain.length-1],hintOn=Date.now()<hintUntil;
-  proj.forEach(p=>{
-    const tl=tiles[p.i],g=GEO[p.i],front=p.front;
-    ctx.globalAlpha=front?1:.14;
-    ctx.beginPath();p.pts.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();
-    const sel=inChain.has(p.i),next=front&&chain.length&&chain.length<MAX_CHAIN&&!sel&&GEO[tail].nb.includes(p.i);
-    ctx.fillStyle=sel?'#f8fafc':tl.tier[1];ctx.fill();
-    if(front){
-      const diff=Math.max(0,dot(p.n,LIGHT));
-      ctx.fillStyle=`rgba(0,0,0,${(0.5*(1-diff)).toFixed(3)})`;ctx.fill();
-      if(fx){
-        const sp=Math.pow(Math.max(0,dot(p.n,HALF)),26);
-        if(sp>.02){ctx.fillStyle=`rgba(255,255,255,${(sp*.55).toFixed(3)})`;ctx.fill()}
-      }
-    }
-    ctx.lineJoin='round';
-    ctx.lineWidth=(sel||next?3.5:g.pent?3:1.8)*dpr;
-    ctx.strokeStyle=sel?'#ffd000':next?'#ffffff':g.pent?'#ffd000':'#060913';
-    if(front&&fx&&(g.pent||sel)){ctx.shadowColor='#ffd000';ctx.shadowBlur=(sel?14:6+3*Math.sin(t*2+p.i))*dpr}
-    ctx.stroke();ctx.shadowBlur=0;
-    if(hintOn&&p.i===hintTile){
-      ctx.globalAlpha=1;ctx.lineWidth=(5+2*Math.sin(Date.now()/120))*dpr;
-      ctx.strokeStyle='#00ffa8';ctx.shadowColor='#00ffa8';ctx.shadowBlur=18*dpr;ctx.stroke();ctx.shadowBlur=0;
-      ctx.globalAlpha=front?1:.14;
-    }
-    if(front){
-      const cxp=p.pts.reduce((s,q)=>s+q[0],0)/p.pts.length,cyp=p.pts.reduce((s,q)=>s+q[1],0)/p.pts.length;
-      const fs=rad*.15*p.sc*(.5+.5*Math.max(0,p.z))*(SIZEK[g.sides]||.8);
-      ctx.fillStyle=sel?'#060913':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.font=`900 ${fs}px system-ui`;ctx.fillText(tl.letter,cxp,cyp-fs*.1);
-      ctx.font=`700 ${fs*.4}px system-ui`;ctx.fillText(tl.pts*tl.tier[2],cxp,cyp+fs*.62);
-      if(sel){const n=chain.indexOf(p.i)+1;ctx.fillStyle='#060913';ctx.font=`900 ${fs*.38}px system-ui`;ctx.fillText(n,cxp-fs*.55,cyp-fs*.55)}
-    }
+function show(n){
+  ['screen1','screen2','screen3'].forEach((id,i)=>$(id).classList.toggle('hidden',i!==n-1));
+  window.scrollTo(0,0);
+  if(n===2)resizeAll();
+  if(n===3&&typeof drawLB==='function')drawLB();
+  if(n!==2)setCd(false);
+}
+/* The countdown folds away during a match so both spheres get the height */
+function setCd(compact){
+  const b=$('cdBox');
+  if(!b)return;
+  b.classList.toggle('compact',!!compact);
+  if(!compact){const c=$('cal');if(c)c.style.display='none'}
+}
+
+/* ---------- Countdown ticker ---------- */
+function buildSparkles(){
+  const box=$('sparkles');
+  if(!box)return;
+  box.replaceChildren();
+  const N=22;
+  for(let i=0;i<N;i++){
+    const t=i/N*4,side=Math.floor(t),f=t-side;
+    let x,y;
+    if(side===0){x=f;y=0}else if(side===1){x=1;y=f}else if(side===2){x=1-f;y=1}else{x=0;y=1-f}
+    const sp=el('span','sp','✦');
+    sp.style.left=(x*100)+'%';sp.style.top=(y*100)+'%';
+    sp.style.animationDelay=(Math.random()*2.4).toFixed(2)+'s,-'+(i/N*14).toFixed(2)+'s';
+    sp.style.fontSize=(10+(Math.random()*10|0))+'px';
+    box.append(sp);
+  }
+}
+let calKey='';
+function drawCal(now){
+  const key=now.toDateString();
+  if(key===calKey)return;
+  calKey=key;
+  const y=now.getFullYear(),m=now.getMonth(),today=now.getDate();
+  const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+  $('calHead').textContent=now.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const g=$('calGrid');g.replaceChildren();
+  ['S','M','T','W','T','F','S'].forEach(d=>g.append(el('span','dow',d)));
+  for(let i=0;i<first;i++)g.append(el('span',null,''));
+  for(let d=1;d<=days;d++)g.append(el('span',d<today?'past':d===today?'today':'',String(d)));
+  const target=new Date(y+(m===0&&today===1?0:1),0,1);
+  $('calNote').textContent="★ New Year's Day: "+target.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+}
+function tickClock(){
+  const now=new Date(),isNYD=now.getMonth()===0&&now.getDate()===1;
+  drawCal(now);
+  if(isNYD){
+    const t='🎆 Happy New Year '+now.getFullYear()+'! 🎆';
+    $('cdTitle').textContent=t;
+    $('cdTiles').style.display='none';
+    $('cdDays').textContent='A fresh countdown begins tomorrow.';
+    $('cdMini').textContent=t;
+    return;
+  }
+  const yr=now.getFullYear()+1,target=new Date(yr,0,1),ms=Math.max(0,target-now);
+  const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),sec=s%60;
+  const startToday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const daysLeft=Math.round((target-startToday)/864e5);
+  $('cdTiles').style.display='grid';
+  $('cdTitle').textContent='Countdown to '+yr;
+  $('cdD').textContent=String(d);
+  $('cdH').textContent=pad2(h);
+  $('cdM').textContent=pad2(mi);
+  $('cdS').textContent=pad2(sec);
+  $('cdDays').textContent=daysLeft===1?"1 day until New Year's Day!":daysLeft+" days until New Year's Day";
+  $('cdMini').textContent='⏳ '+d+'d '+pad2(h)+'h '+pad2(mi)+'m until '+yr;
+}
+
+/* ---------- Setup screen ---------- */
+function buildModes(){
+  const box=$('modes');box.replaceChildren();
+  MODE_KEYS.forEach(k=>{
+    const b=el('button','cat'+(k===curMode?' on':''),MODES[k].label);
+    b.onclick=()=>{curMode=k;buildModes();refreshPlay()};
+    box.append(b);
   });
-  ctx.globalAlpha=1;
-  if(fx){
-    const rg=ctx.createRadialGradient(cx,cy,rimR*.8,cx,cy,rimR*1.02);
-    rg.addColorStop(0,'rgba(255,255,255,0)');rg.addColorStop(1,hsl(hue,95,70,.35));
-    ctx.fillStyle=rg;ctx.beginPath();ctx.arc(cx,cy,rimR*1.02,0,6.283);ctx.fill();
-    const lx=cx+LIGHT[0]*rimR*.8,ly=cy-LIGHT[1]*rimR*.8;
-    const sh=ctx.createRadialGradient(lx,ly,0,lx,ly,rimR*.7);
-    sh.addColorStop(0,'rgba(255,255,255,.2)');sh.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.fillStyle=sh;ctx.beginPath();ctx.arc(cx,cy,rimR,0,6.283);ctx.fill();
-    if(down||Date.now()<lightHold){
-      const gl=ctx.createRadialGradient(lx,ly,0,lx,ly,rimR*.12);
-      gl.addColorStop(0,'rgba(255,255,255,.9)');gl.addColorStop(1,'rgba(255,255,255,0)');
-      ctx.fillStyle=gl;ctx.beginPath();ctx.arc(lx,ly,rimR*.12,0,6.283);ctx.fill();
-    }
-  }
 }
-function hit(x,y){
-  for(let k=proj.length-1;k>=0;k--){
-    const p=proj[k];if(!p.front)break;
-    let inside=false;const q=p.pts;
-    for(let a=0,b=q.length-1;a<q.length;b=a++){
-      if((q[a][1]>y)!==(q[b][1]>y)&&x<(q[b][0]-q[a][0])*(y-q[a][1])/(q[b][1]-q[a][1])+q[a][0])inside=!inside;
-    }
-    if(inside)return p.i;
-  }
-  return -1;
+function buildPicker(){
+  const cats=$('cats');cats.replaceChildren();
+  Object.keys(RES).forEach(c=>{
+    const b=el('button','cat'+(c===curCat?' on':''),c);
+    b.onclick=()=>{curCat=c;buildPicker()};
+    cats.append(b);
+  });
+  const sugs=$('sugs');sugs.replaceChildren();
+  RES[curCat].forEach(([t,w])=>{
+    const b=el('button','sug'+(t===picked?' on':''));
+    b.append(el('span',null,t));
+    b.append(el('small',null,'Items: '+w.split(' ').slice(0,4).join(', ').toLowerCase()+'…'));
+    b.onclick=()=>{$('customRes').value='';setPicked(t)};
+    sugs.append(b);
+  });
 }
-function loop(){
-  if(!down&&(Math.abs(vel[0])>1e-4||Math.abs(vel[1])>1e-4)){spin(vel[0],vel[1]);vel=vel.map(v=>v*.95)}
-  else if(!down&&!S.active)spin(.003,0);
-  followStep();
-  if(!$('screen2').classList.contains('hidden'))draw();
-  requestAnimationFrame(loop);
+function setPicked(txt){
+  picked=txt;
+  $('picked').textContent=picked?'🎯 '+picked:'Nothing chosen yet';
+  refreshPlay();
+  buildPicker();
 }
-function updatePreview(){
-  const w=chain.map(i=>tiles[i].letter).join(''),mine=myItems();
-  $('word').textContent=w||'---';
-  $('hint').textContent=!w?'Drag to spin. Tap touching letters in order (up to 10).':
-    w.length<3?`Need ${3-w.length} more letter(s)`:
-    mine&&mine.has(w)?'★ Item for YOUR resolution! Tap last letter or Submit':
-    VALID.has(w)?(run.words.some(x=>x.word===w)?'Already found':'✓ Valid word. Tap last letter or Submit'):'Not on the word list yet';
+function refreshPlay(){
+  const ok1=cleanNick($('nick1').value).length>=2;
+  const ok2=numPlayers<2||cleanNick($('nick2').value).length>=2;
+  $('playBtn').disabled=!(picked&&ok1&&ok2);
 }
-function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr]}
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);down=true;moved=0;vel=[0,0];followIdx=-1;last=[e.clientX,e.clientY];startPt=pos(e);aimLight(startPt[0],startPt[1])};
-cv.onpointermove=e=>{
-  if(!down)return;
-  const pp=pos(e);aimLight(pp[0],pp[1]);
-  const dxp=e.clientX-last[0],dyp=e.clientY-last[1];
-  moved+=Math.abs(dxp)+Math.abs(dyp);
-  if(moved>10){const k=1/(size*0.42*zoom),dx=dxp*k,dy=dyp*k;spin(dx,dy);vel=[dx,dy]}
-  last=[e.clientX,e.clientY];
-};
-cv.onpointerup=e=>{
-  if(!down)return;down=false;
-  if(moved<=10){const h=hit(startPt[0],startPt[1]);if(h>=0)tap(h)}
-};
-cv.onpointercancel=()=>{down=false};
+function setPlayers(n){
+  numPlayers=n;
+  $('p1btn').classList.toggle('on',n===1);
+  $('p2btn').classList.toggle('on',n===2);
+  $('nick2').hidden=n<2;
+  refreshPlay();
+}
+function fail(m){say(m);$('entryMsg').textContent=m;return false}
 
-function tap(i){
-  if(!S.active){say('Start a run to play.');return}
-  const tail=chain[chain.length-1];
-  if(chain.length&&i===tail){chain.length>=3?submit():chain.pop()}
-  else if(chain.length>1&&i===chain[chain.length-2])chain.pop();
-  else if(chain.includes(i))chain=[i];
-  else if(chain.length&&chain.length<MAX_CHAIN&&GEO[tail].nb.includes(i))chain.push(i);
-  else chain=[i];
-  if(follow&&chain.length)followIdx=chain[chain.length-1];
-  updatePreview();
+$('nick1').oninput=refreshPlay;
+$('nick2').oninput=refreshPlay;
+$('p1btn').onclick=()=>setPlayers(1);
+$('p2btn').onclick=()=>setPlayers(2);
+$('surprise').onclick=()=>{
+  const t=ALLRES[Math.random()*ALLRES.length|0];
+  for(const c in RES)if(RES[c].some(r=>r[0]===t))curCat=c;
+  $('customRes').value='';
+  setPicked(t);
+};
+$('customRes').oninput=e=>setPicked(e.target.value.trim().replace(/[<>]/g,''));
+
+/* ---------- Stage ---------- */
+function buildStage(n){
+  spheres.length=0;
+  $('stageWrap').className='stages '+(n<2?'one':'two');
+  $('slot0').hidden=false;
+  $('slot1').hidden=n<2;
+  for(let i=0;i<n;i++){
+    const s=makeSphere(i);
+    if(s)spheres.push(s);
+    const p=P(i);
+    $('p'+i+'name').textContent=p?p.nick:'Player '+(i+1);
+    $('p'+i+'score').textContent=p?String(p.score):'0';
+    $('p'+i+'word').textContent='---';
+    $('p'+i+'hint').textContent='Drag to spin. Tap touching letters.';
+    if(s){s.zoomUser=1;s.zoom=n<2?1:0.9}
+  }
+  resizeAll();
 }
-function submit(){
-  if(!S.active)return say('Start a run to play.');
-  if(chain.length<3)return say('Pick at least 3 touching letters.');
-  const c=chain;chain=[];followIdx=-1;updatePreview();commit(c);
+
+/* ---------- Match flow ---------- */
+function startMatch(){
+  const nicks=[cleanNick($('nick1').value)];
+  if(numPlayers>1)nicks.push(cleanNick($('nick2').value));
+  if(nicks.some(n=>n.length<2))return fail('Enter a nickname for each player (2 to 16 characters).');
+  if(!picked)return fail('Choose a resolution first.');
+  if(M&&M.live){show(2);return say('A match is already running. Tap End Match to finish it.')}
+  wr(NICK_KEY,nicks[0]);
+  const now=Date.now(),m=MODES[curMode],items=ITEMS[picked]||new Set();
+  M={mode:curMode,start:now,endAt:m.ms?now+m.ms:0,live:true,claimed:new Map(),
+     seed:LAYOUT.split('').map(()=>Math.random()*TIERS.length|0),
+     players:nicks.map(n=>({nick:n,score:0,words:[],used:new Set(),ny:0,items}))};
+  buildStage(nicks.length);
+  $('entryMsg').textContent='';
+  show(2);setCd(true);resizeAll();render();tick();
+  say(nicks.join(' vs ')+' — '+m.label+' match started.');
 }
-function commit(c){
-  const p=S.players[S.active];if(!p||p.turns>=PER_NICK||S.pool>=MAX_POOL)return;
-  const word=c.map(i=>tiles[i].letter).join('');
-  if(!VALID.has(word)){say(`"${word}" isn't on the word list. Try again — no turn used.`);return}
-  if(run.words.some(w=>w.word===word)){say(`You already found ${word}. Try a different word — no turn used.`);return}
-  const mine=myItems(),isMine=!!(mine&&mine.has(word));
-  let pts=c.reduce((s,i)=>s+tiles[i].pts*tiles[i].tier[2],0);
-  pts+=isMine?6:3;
-  if(c.length>=9)pts+=10;else if(c.length>=7)pts+=6;else if(c.length>=5)pts+=3;
-  if(c.every(i=>tiles[i].tier[0]===tiles[c[0]].tier[0]))pts+=3;
-  const pents=c.filter(i=>GEO[i].pent).length;pts+=pents*2;
-  c.forEach(i=>tiles[i]=newTile(GEO[i]));
-  plantWords(1);
-  hintUntil=0;
-  p.turns++;p.words++;p.score+=pts;if(isMine)p.ny++;S.pool++;
-  run.score=p.score;run.words.unshift({word,pts,isNY:isMine});
-  say(`${word} +${pts}!${isMine?' (your resolution!)':''}${pents?` (${pents} pentagon bonus)`:''}`);
-  if(p.turns>=PER_NICK){save();setTimeout(advance,1200)}else save();
+$('playBtn').onclick=startMatch;
+$('watchBtn').onclick=()=>{
+  $('entryMsg').textContent='';
+  if(!(M&&M.live)){M=null;buildStage(2)}
+  show(2);
+  say('Watching mode — spin both spheres freely, no scoring.');
+};
+$('homeBtn').onclick=()=>show(1);
+
+function finishMatch(reason){
+  if(!M||!M.live)return;
+  M.live=false;
+  const mode=M.mode,ps=M.players;
+  const lead=reason==='time'?"⏱ Time's up. ":'Match ended. ';
+  let msg='';
+  if(ps.length===1){
+    const p=ps[0];
+    const res=insertSolo(mode,{nick:p.nick,score:p.score,words:p.words.length,res:picked,t:Date.now()});
+    msg=lead+p.nick+' scored '+p.score+' with '+p.words.length+(p.words.length===1?' word. ':' words. ');
+    if(p.score<=0)msg+='No ladder entry posted.';
+    else if(!res.best)msg+='Your rung stays at '+res.entry.score+' points, rank #'+res.rank+'.';
+    else if(res.rank<=LB_SHOW){
+      const mv=res.move;
+      msg+='Ladder rank #'+res.rank+(mv===null?' · new rung':mv>0?' · up '+mv+' rung'+(mv===1?'':'s'):mv<0?' · down '+(-mv)+' rung'+(mv===-1?'':'s'):' · held')+'.';
+    }
+    else msg+='Outside the top '+LB_SHOW+' this time.';
+  }else{
+    const a=ps[0],b=ps[1];
+    let win;
+    if(a.score!==b.score)win=a.score>b.score?0:1;
+    else if(a.words.length!==b.words.length)win=a.words.length>b.words.length?0:1;
+    else win=-1;
+    const res=insertVs(mode,{a:a.nick,b:b.nick,sa:a.score,sb:b.score,winner:win,t:Date.now()});
+    msg=lead+a.nick+' '+a.score+' — '+b.score+' '+b.nick+'. ';
+    msg+=win<0?'A draw — the duel is logged below.':ps[win].nick+' wins'+(res.rank<=LB_SHOW?' · ladder #'+res.rank:'')+'.';
+  }
+  lastMsg=msg;
+  lastType=ps.length===1?'solo':'vs';
+  lastMode=mode;
+  render();
+  openResults();
+}
+$('endBtn').onclick=()=>{
+  if(!M||!M.live){if(typeof openBoards==='function')openBoards();return}
+  if(confirm('End the match and post the result?'))finishMatch('end');
+};
+
+/* ---------- Clock ---------- */
+const warned={};
+function tick(){
+  if(!M)return;
+  const box=$('hTime'),lbl=$('hTimeLbl'),bar=$('timeBar'),fill=$('timeFill');
+  if(!M.live){box.textContent='0:00.00';box.style.color='';bar.style.display='none';return}
+  const now=Date.now();
+  if(!M.endAt){
+    box.textContent=fmtSW(now-M.start);
+    box.style.color='';
+    lbl.textContent='Elapsed';
+    bar.style.display='none';
+    return;
+  }
+  const left=M.endAt-now,total=M.endAt-M.start;
+  if(left<=0){box.textContent='0:00.00';finishMatch('time');return}
+  box.textContent=fmtSW(left);
+  box.style.color=left<=30000?'#ff5252':'';
+  lbl.textContent='Time left';
+  bar.style.display='block';
+  fill.style.width=(left/total*100).toFixed(1)+'%';
+  fill.style.background=left<=30000?'#ff5252':'';
+  const sec=Math.ceil(left/1000),k=M.start+':'+sec;
+  if((sec===30||sec===10)&&!warned[k]){warned[k]=1;say('⏳ '+sec+' seconds left!')}
+}
+setInterval(tick,50);
+
+/* ---------- Chain + scoring ---------- */
+function tapTile(s,i){
+  if(!M||!M.live){say('Start a match to score words.');s.chain=[i];updatePreview(s.i);return}
+  const tail=s.chain[s.chain.length-1];
+  if(s.chain.length&&i===tail){s.chain.length>=3?submitSphere(s.i):s.chain.pop()}
+  else if(s.chain.length>1&&i===s.chain[s.chain.length-2])s.chain.pop();
+  else if(s.chain.includes(i))s.chain=[i];
+  else if(s.chain.length&&s.chain.length<MAX_CHAIN&&GEO[tail].nb.includes(i))s.chain.push(i);
+  else s.chain=[i];
+  if(s.follow&&s.chain.length)s.followIdx=s.chain[s.chain.length-1];
+  updatePreview(s.i);
+}
+function clearSphere(i){
+  const s=spheres[i];
+  if(!s)return;
+  s.chain=[];s.followIdx=-1;
+  updatePreview(i);
+}
+function submitSphere(i){
+  const s=spheres[i];
+  if(!s)return;
+  if(!M||!M.live)return say('Start a match to score words.');
+  if(s.chain.length<3)return say('Pick at least 3 touching letters.');
+  if(s.chain.length>MAX_CHAIN)return say('Chains stop at '+MAX_CHAIN+' letters.');
+  const c=s.chain.slice(),p=P(i);
+  const word=c.map(k=>s.tiles[k].letter).join('');
+  if(!VALID.has(word))return say('"'+word+'" is not in the lexicon. Nothing scored.');
+  if(p.used.has(word))return say(word+' is already yours this match.');
+  const other=M.claimed.get(word);
+  if(other!=null)return say(word+' is claimed by '+M.players[other].nick+' — one lexicon, one claim.');
+
+  let pts=c.reduce((sum,k)=>sum+s.tiles[k].pts*s.tiles[k].tier[2],0);
+  const onTarget=!!(p.items&&p.items.has(word));
+  pts+=onTarget?6:3;
+  if(c.length>=9)pts+=10;
+  else if(c.length>=7)pts+=6;
+  else if(c.length>=5)pts+=3;
+  if(c.every(k=>s.tiles[k].tier[0]===s.tiles[c[0]].tier[0]))pts+=3;
+  const pents=c.filter(k=>GEO[k].pent).length;
+  pts+=pents*2;
+
+  s.chain=[];s.followIdx=-1;s.hintUntil=0;
+  c.forEach(k=>{s.tiles[k]=newTile(s,k)});
+  p.words.unshift({word,pts,onTarget});
+  p.used.add(word);
+  p.score+=pts;
+  if(onTarget)p.ny++;
+  M.claimed.set(word,i);
+  say(p.nick+' spelled '+word+' +'+pts+(onTarget?' (resolution item)':'')+(pents?' (pentagon bonus)':''));
+  updatePreview(i);
   render();
 }
-$('endBtn').onclick=()=>{if(S.active)advance()};
-$('clearBtn').onclick=()=>{chain=[];followIdx=-1;updatePreview()};
-$('submitBtn').onclick=()=>submit();
 
-/* ---------- Render (replaced by board.js) ---------- */
-function render(){
-  $('spots').textContent=`${Math.max(0,MAX_PLAYERS-Object.keys(S.players).length)} of ${MAX_PLAYERS} spots left`;
-  const a=S.players[S.active];
-  $('hScore').textContent=a?a.score:0;$('hNick').textContent=a?a.nick:'No player';
-  $('hTurns').textContent=a?`${a.turns}/${PER_NICK}`:'0/10';
-  $('hPool').textContent=`${S.pool}/${MAX_POOL}`;$('hQ').textContent=`${S.queue.length}/${MAX_Q}`;
-  $('qb').textContent=`${S.queue.length}/${MAX_Q}`;
-  const q=$('queue');q.replaceChildren();
-  if(a){const d=el('div','item first');d.append(el('span',null,'▶ '+a.nick),el('span','s','Playing'));q.append(d)}
-  S.queue.forEach((k,i)=>{
-    const pl=S.players[k],d=el('div','item');
-    d.append(el('span',null,`#${i+1} ${pl.nick}`),el('span','muted','waiting'));q.append(d);
-  });
-  if(!a&&!S.queue.length)q.append(el('div','muted','Nobody waiting.'));
-  const ranked=Object.values(S.players).filter(p=>p.turns>0).sort((x,y)=>y.score-x.score||y.turns-x.turns);
-  $('lb').textContent=ranked.length;
-  const b=$('board');b.replaceChildren();
-  if(!ranked.length)b.append(el('div','muted','Scores appear after the first word.'));
-  ranked.forEach((p,i)=>{
-    const d=el('div','item'+(i===0?' first':'')),l=el('div');
-    l.append(el('span',null,`#${i+1} ${p.nick}`),el('small',null,`Turns ${p.turns}/${PER_NICK} • ${p.words} words (${p.ny} ★ on target)`));
-    d.append(l,el('span','s',p.score));b.append(d);
-  });
-  $('wc').textContent=run.words.length+' words';
-  const ch=$('chips');ch.replaceChildren();
-  run.words.forEach(w=>ch.append(el('span','chip'+(w.isNY?' ny':''),`${w.isNY?'★ ':''}${w.word} (+${w.pts})`)));
+function updatePreview(i){
+  const s=spheres[i];
+  if(!s)return;
+  const w=s.chain.map(k=>s.tiles[k].letter).join('');
+  const p=P(i);
+  $('p'+i+'word').textContent=w||'---';
+  let h;
+  if(!w)h='Drag to spin. Tap touching letters.';
+  else if(w.length<3)h='Need '+(3-w.length)+' more';
+  else if(p&&p.items&&p.items.has(w))h='★ Resolution item!';
+  else if(!VALID.has(w))h='Not in the lexicon';
+  else if(p&&p.used.has(w))h='Already yours this match';
+  else if(M&&M.claimed.has(w))h='Claimed by '+M.players[M.claimed.get(w)].nick;
+  else h='✓ Valid. Submit it.';
+  $('p'+i+'hint').textContent=h;
 }
 
-/* ---------- Start ---------- */
-fillBoard();
-if(S.active&&S.players[S.active]&&S.players[S.active].turns>=PER_NICK)advance();
-else if(!S.active&&S.queue.length)advance();
-else if(S.active)plantWords(4);
-buildSparkles();buildPicker();render();tickClock();loop();
+/* ---------- HUD + side ladder ---------- */
+function render(){
+  const mode=M?M.mode:curMode,n=spheres.length||numPlayers;
+  if(M){
+    M.players.forEach((p,i)=>{
+      $('p'+i+'score').textContent=String(p.score);
+      $('p'+i+'name').textContent=p.nick;
+    });
+  }
+  $('hMode').textContent=MODES[mode].short;
+  $('hSpheres').textContent=String(n);
+  $('hClaimed').textContent=M?String(M.claimed.size):'0';
+  $('boardTitle').textContent='Ladder · '+MODES[mode].label;
+  if(typeof fillList==='function'){
+    fillList($('board'),'solo',mode,8);
+    $('lb').textContent=String(LAD.solo[mode].length);
+    const total=LAD.solo[mode].length+LAD.vs[mode].length;
+    $('spots').textContent=total?total+' ladder entries on this device':'Ladder open — be the first climber.';
+  }
+}
+
+/* ---------- Controls ---------- */
+$('zoomIn').onclick=()=>{spheres.forEach(s=>{s.zoomUser=Math.min(2,+(s.zoomUser+.12).toFixed(2));s.zoom=s.zoomUser})};
+$('zoomOut').onclick=()=>{spheres.forEach(s=>{s.zoomUser=Math.max(.6,+(s.zoomUser-.12).toFixed(2));s.zoom=s.zoomUser})};
+let camIdx=0;
+const CAMS=[['Standard',3],['Close',2.1],['Wide',4.6]];
+$('camBtn').onclick=()=>{
+  camIdx=(camIdx+1)%CAMS.length;
+  spheres.forEach(s=>{s.camD=CAMS[camIdx][1]});
+  $('camBtn').textContent='🎥 '+CAMS[camIdx][0];
+};
+$('fxBtn').onclick=()=>{
+  const on=!spheres.every(s=>s.fx);
+  spheres.forEach(s=>{s.fx=on});
+  $('fxBtn').textContent='✨ FX: '+(on?'On':'Off');
+};
+$('trailBtn').onclick=()=>{
+  const on=!spheres.every(s=>s.trail);
+  spheres.forEach(s=>{s.trail=on;s.TR=[]});
+  $('trailBtn').textContent='🌠 Trail: '+(on?'On':'Off');
+};
+$('calBtn').onclick=()=>{const c=$('cal');c.style.display=c.style.display==='block'?'none':'block'};
+
+document.querySelectorAll('button[data-act]').forEach(b=>{
+  b.onclick=()=>{
+    const i=+b.dataset.p,act=b.dataset.act;
+    if(act==='hint')hintSphere(i);
+    else if(act==='clear')clearSphere(i);
+    else if(act==='submit')submitSphere(i);
+  };
+});
+
+function hintSphere(i){
+  const s=spheres[i],p=P(i);
+  if(!s)return;
+  if(!M||!M.live)return say('Start a match for hints.');
+  const targets=[];
+  if(p&&p.items)p.items.forEach(w=>targets.push(w));
+  const words=[...targets,...VALID].filter(w=>w.length>=3&&w.length<=MAX_CHAIN&&!p.used.has(w)&&!M.claimed.has(w));
+  const path=findPath(s,words);
+  if(!path)return say('No free word is visible on this sphere. Spin it and try again.');
+  s.hintTile=path[0];
+  s.hintUntil=Date.now()+4000;
+  say('Hint: a '+path.length+'-letter word starts on the glowing tile (it may be on the back).');
+}
+function findPath(s,words){
+  const want=new Set(words);
+  const found=[];
+  const walk=(path,str)=>{
+    if(found.length>6)return true;
+    if(str.length>=3&&want.has(str)){found.push(path.slice());return true}
+    if(path.length>=MAX_CHAIN)return false;
+    for(const n of GEO[path[path.length-1]].nb){
+      if(path.includes(n))continue;
+      const next=str+s.tiles[n].letter;
+      if(!PREFIX.has(next))continue;
+      path.push(n);
+      const hit=walk(path,next);
+      path.pop();
+      if(hit)return true;
+    }
+    return false;
+  };
+  for(let i=0;i<s.tiles.length;i++){
+    if(!PREFIX.has(s.tiles[i].letter))continue;
+    if(walk([i],s.tiles[i].letter))return found[0];
+  }
+  return null;
+}
+
+/* ---------- Boot ---------- */
+$('nick1').value=rd(NICK_KEY)||'';
+buildSparkles();buildModes();buildPicker();setPlayers(1);refreshPlay();
+tickClock();setInterval(tickClock,1000);
+loop();
 show(1);
+render();
