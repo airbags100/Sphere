@@ -108,3 +108,12 @@ canvas{touch-action:none;max-width:100%;cursor:grab;display:block}
 #cdBox.compact{padding:3px 8px;border-width:1px}
 #cdBox.compact #cdTitle{font-size:.66rem;letter-spacing:.5px}
 #cdBox.compact #cdTiles,#cdBox.compact #cdDays,#cdBox.compact #calBtn,#cdBox.compact #cal{display:none!important}
+
+
+/* Two-sphere staging: one nickname and one Start per sphere */
+.ready{display:none;gap:6px;align-items:stretch}
+.stages.staging .ready{display:flex}
+.ready input{flex:1;min-width:0;font-size:.8rem;padding:6px 8px}
+.ready button{flex:0 0 92px;padding:6px}
+.stages.staging .row.mini:not(.ready){display:none}
+.stages.staging .pprev{opacity:.55}
