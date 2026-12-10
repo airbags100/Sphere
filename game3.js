@@ -133,17 +133,19 @@ $('customRes').oninput=e=>setPicked(e.target.value.trim().replace(/[<>]/g,''));
 /* ---------- Stage ---------- */
 function buildStage(n){
   spheres.length=0;
-  $('stageWrap').className='stages '+(n<2?'one':'two');
-  $('slot0').hidden=false;
-  $('slot1').hidden=n<2;
+  const wrap=$('stageWrap'),s0=$('slot0'),s1=$('slot1');
+  if(wrap)wrap.className='stages '+(n<2?'one':'two');
+  if(s0)s0.hidden=false;
+  if(s1)s1.hidden=n<2;
   for(let i=0;i<n;i++){
     const s=makeSphere(i);
     if(s)spheres.push(s);
     const p=P(i);
-    $('p'+i+'name').textContent=p?p.nick:'Player '+(i+1);
-    $('p'+i+'score').textContent=p?String(p.score):'0';
-    $('p'+i+'word').textContent='---';
-    $('p'+i+'hint').textContent='Drag to spin. Tap touching letters.';
+    const nm=$('p'+i+'name'),sc=$('p'+i+'score'),wd=$('p'+i+'word'),ht=$('p'+i+'hint');
+    if(nm)nm.textContent=p?p.nick:'Player '+(i+1);
+    if(sc)sc.textContent=p?String(p.score):'0';
+    if(wd)wd.textContent='---';
+    if(ht)ht.textContent='Drag to spin. Tap touching letters.';
     if(s){s.zoomUser=1;s.zoom=n<2?1:0.9}
   }
   resizeAll();
@@ -401,7 +403,22 @@ function findPath(s,words){
 }
 
 /* ---------- Boot ---------- */
-$('nick1').value=rd(NICK_KEY)||'';
+/* Nickname boxes stay empty: no stored name, and nothing the browser fills in for you.
+   Browsers restore and autofill text boxes a moment after load, so keep watch while
+   the field is untouched and unfocused, and wipe it the first time you tap in. */
+const nickFields=['nick1','nick2'].map(id=>$(id)).filter(Boolean);
+const wipeNick=e=>{
+  if(!e||e.dataset.touched||document.activeElement===e)return;
+  if(e.value){e.value='';refreshPlay()}
+};
+nickFields.forEach(e=>{
+  e.setAttribute('autocomplete','one-time-code');
+  e.value='';
+  e.addEventListener('input',()=>{e.dataset.touched='1'});
+  e.addEventListener('focus',()=>{if(!e.dataset.touched&&e.value){e.value='';refreshPlay()}});
+});
+let nickWatch=setInterval(()=>nickFields.forEach(wipeNick),200);
+setTimeout(()=>{clearInterval(nickWatch);nickFields.forEach(wipeNick);refreshPlay()},8000);
 buildSparkles();buildModes();buildPicker();setPlayers(1);refreshPlay();
 tickClock();setInterval(tickClock,1000);
 loop();
