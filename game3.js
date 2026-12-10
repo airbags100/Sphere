@@ -6,7 +6,9 @@ function show(n){
   window.scrollTo(0,0);
   if(n===2)resizeAll();
   if(n===3&&typeof drawLB==='function')drawLB();
-  if(n!==2)setCd(false);
+  /* Back from the ladder mid-match: keep the countdown folded so the spheres keep their room */
+  if(n===2)setCd(staging||!!(M&&M.live));
+  else setCd(false);
   if(n!==2&&typeof staging!=='undefined'&&staging){
     staging=false;readySides=[false,false];
     const w=$('stageWrap');if(w)w.classList.remove('staging');
@@ -143,7 +145,7 @@ function buildStage(n){
     if(s)spheres.push(s);
     const p=P(i);
     const nm=$('p'+i+'name'),sc=$('p'+i+'score'),wd=$('p'+i+'word'),ht=$('p'+i+'hint');
-    if(nm)nm.textContent=p?p.nick:'Player '+(i+1);
+    if(nm)nm.textContent=p?p.nick:(n<2?'Player 1':'P'+(i+1));
     if(sc)sc.textContent=p?String(p.score):'0';
     if(wd)wd.textContent='---';
     if(ht)ht.textContent='Drag to spin. Tap touching letters.';
@@ -166,7 +168,7 @@ function openTwo(){
     const ni=$('p'+i+'nick'),st=$('p'+i+'start'),nm=$('p'+i+'name'),ht=$('p'+i+'hint');
     if(ni){ni.value=i===0?cleanNick($('nick1').value):'';ni.disabled=false}
     if(st)  {st.disabled=false;st.textContent='Start'}
-    if(nm)nm.textContent='Player '+(i+1);
+    if(nm)nm.textContent='P'+(i+1);
     const sc=$('p'+i+'score');if(sc)sc.textContent='0';
     const wd=$('p'+i+'word');if(wd)wd.textContent='---';
     if(ht)ht.textContent='Spin freely. Start when you are ready.';

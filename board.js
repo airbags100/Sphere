@@ -107,6 +107,7 @@ function openBoards(){
 
 const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
 on('lbOpen',openBoards);
+on('hdrLb',openBoards);
 on('joinBtn',openBoards);
 on('lbPlay',()=>show(1));
 on('lbBack',()=>show(M&&M.live?2:1));

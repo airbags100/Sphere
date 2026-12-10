@@ -15,12 +15,16 @@ Static site: plain HTML, CSS and JavaScript. No build step, no dependencies, no 
 | `game2.js` | Geometry of the sphere, rendering, spin and tap input |
 | `game3.js` | Setup screen, match flow, clock, scoring, hints |
 | `board.js` | Ladder storage, sorting, results and leaderboard pages |
+| `manifest.webmanifest` | Home screen name, colours and icons for the installed app |
+| `sw.js` | Service worker: network-first cache of the page shell, so a dropped connection still loads it |
+| `icon-180.png`, `icon-192.png`, `icon-512.png` | App icons, 180 for iOS, 192 and 512 for Android and the manifest |
+| `icon-maskable-512.png` | Android adaptive icon with the sphere inside the safe zone |
 
 Load them in that order. `board.js` last, because it binds the ladder buttons and owns the stored ladder.
 
 ## Running it
 
-Open `index.html` in a browser. Any static host works, including GitHub Pages: upload the seven files to the repository root and enable Pages.
+Open `index.html` in a browser. Any static host works, including GitHub Pages: upload the twelve files to the repository root and enable Pages.
 
 To try it locally without a host:
 
@@ -91,6 +95,31 @@ A password field on the main screen, kept for housekeeping:
 
 Because the deal happens per sphere at the start of a match, the letters on screen cannot all belong to one sphere's arrangement.
 
+## On a phone (Android and iOS)
+
+The same site runs on Android and iOS. Nothing to install from a store: the page is a progressive web app, so it can be added to the home screen and then opens full screen with no address bar.
+
+### Add it to the home screen
+
+Android, Chrome: open the site, tap the three-dot menu, then Add to Home screen (or Install app).
+
+iOS, Safari: open the site, tap Share, then Add to Home Screen. It must be Safari; Chrome on iOS cannot add a home screen app.
+
+The installed app is titled Sphere. It starts on the main screen and keeps the dark theme, and it needs a connection the first time, then the shell is cached for later.
+
+### What changes on a small screen
+
+- The countdown folds to a single strip during a match, so the sphere keeps the height.
+- The side ladder panel hides; the trophy button in the header opens the full ladder, and Back returns to the match without losing the clock or the chain.
+- Two spheres sit side by side at roughly 150 to 175 pixels each on a phone in portrait, and the HUD drops to two columns. The zoom buttons enlarge the sphere if the letters are too small to read.
+- Buttons are at least 36 pixels tall, and text inputs are 16 pixels, which stops iOS from zooming in when a field is focused.
+- Safe area insets keep the header clear of the notch and the home bar.
+- In landscape the countdown hides, the HUD goes back to one row, and the page scrolls a little to reach the buttons.
+
+### Files a host must serve as-is
+
+The service worker only registers over https (or localhost), which GitHub Pages satisfies. Serve the folder over http rather than opening the file directly, or the manifest and worker are ignored.
+
 ## Browser support
 
-Needs a modern browser: canvas 2D, pointer events, `replaceChildren`, optional chaining. Works on phones; the two-sphere view is tightest on narrow screens, where the zoom buttons help.
+Needs a modern browser: canvas 2D, pointer events, `replaceChildren`, optional chaining, `visualViewport`. Works on phones; the two-sphere view is tightest on narrow screens, where the zoom buttons help.

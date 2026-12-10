@@ -1,8 +1,18 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#060913">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sphere">
+<meta name="format-detection" content="telephone=no">
 <title>New Year Sphere</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="style.css">
 <script>
 function nyBanner(msg){
@@ -46,7 +56,7 @@ window.addEventListener('unhandledrejection',function(e){
     <div id="spots" class="gold-text">Ladder open — be the first climber.</div>
 
     <div class="lbl" style="margin-top:0">Nickname (required)</div>
-    <input id="nick1" name="nyNick1" maxlength="16" placeholder="Player 1 nickname" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <input id="nick1" name="nyNick1" maxlength="16" placeholder="P1 name" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false">
 
     <div class="lbl">2-Sphere</div>
     <div class="cats" id="playerPick">
@@ -78,7 +88,7 @@ window.addEventListener('unhandledrejection',function(e){
 <!-- SCREEN 2: MATCH -->
 <main id="screen2" class="screen hidden">
 <header><h1>NEW YEAR SPHERE</h1>
-<div class="row"><button id="homeBtn">Home</button><button id="endBtn">End Match</button></div></header>
+<div class="row"><button id="hdrLb" title="Ladder" aria-label="Ladder">🏆</button><button id="homeBtn">Home</button><button id="endBtn">End Match</button></div></header>
 <div class="wrap">
 <section class="panel">
  <div id="cdBox">
@@ -107,7 +117,7 @@ window.addEventListener('unhandledrejection',function(e){
   <div class="slot" id="slot0">
    <div class="phead"><span class="pname" id="p0name">Player 1</span><b class="ppts" id="p0score">0</b></div>
    <div class="row mini ready" id="ready0">
-    <input id="p0nick" maxlength="16" placeholder="Player 1 nickname" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <input id="p0nick" maxlength="16" placeholder="P1 name" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false">
     <button class="gold" id="p0start">Start</button>
    </div>
    <div class="cvs" id="cv0"></div>
@@ -121,7 +131,7 @@ window.addEventListener('unhandledrejection',function(e){
   <div class="slot" id="slot1" hidden>
    <div class="phead"><span class="pname" id="p1name">Player 2</span><b class="ppts" id="p1score">0</b></div>
    <div class="row mini ready" id="ready1">
-    <input id="p1nick" maxlength="16" placeholder="Player 2 nickname" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <input id="p1nick" maxlength="16" placeholder="P2 name" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false">
     <button class="gold" id="p1start">Start</button>
    </div>
    <div class="cvs" id="cv1"></div>
@@ -165,4 +175,10 @@ window.addEventListener('unhandledrejection',function(e){
 <script src="game2.js" onerror="nyBanner('game2.js did not load.')"></script>
 <script src="game3.js" onerror="nyBanner('game3.js did not load.')"></script>
 <script src="board.js" onerror="nyBanner('board.js did not load.')"></script>
+<script>
+/* Offline shell, installed only over https so a local file:// test stays untouched */
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+}
+</script>
 </body></html>

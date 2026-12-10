@@ -95,19 +95,32 @@ function makeSphere(i){
 function resizeSphere(s){
   const holder=$('cv'+s.i);
   const avail=(holder&&holder.clientWidth)||320;
+  const two=spheres.length>1;
+  const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
   const cap=window.innerWidth<700?330:520;
-  const fitH=Math.max(190,window.innerHeight-420);
-  const size=Math.max(190,Math.min(avail-2,cap,fitH));
+  /* Phones: two spheres share the width, so the floor is lower and height is pinned
+     to what is left under the clock, not a fixed 420px guess. */
+  const minSize=two?122:150;
+  /* Narrow phones stack the clock, word row and buttons under the sphere, so the
+     sphere takes slightly less of the viewport than on a desktop window. */
+  const tight=window.innerWidth<700;
+  const flat=window.innerWidth>window.innerHeight&&vh<540;
+  const fitH=Math.max(minSize,flat?vh-170:two?vh-(tight?350:320):vh-(tight?430:380));
+  const size=Math.max(minSize,Math.min(avail-2,cap,fitH));
   const H=Math.round(size*1.04);
   s.size=size;s.H=H;s.dpr=window.devicePixelRatio||1;
   s.cv.width=Math.round(size*s.dpr);
   s.cv.height=Math.round(H*s.dpr);
   s.cv.style.width=size+'px';
   s.cv.style.height=H+'px';
-  s.zoom=s.zoomUser*(spheres.length>1?0.9:1);
+  /* Phones split the width between two spheres, so drop the old 0.9 penalty
+     and let each ball fill its canvas: rimR still lands inside H/2 and W/2. */
+  s.zoom=s.zoomUser;
 }
 function resizeAll(){spheres.forEach(resizeSphere)}
 addEventListener('resize',()=>resizeAll());
+addEventListener('orientationchange',()=>setTimeout(resizeAll,220));
+if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>resizeAll());
 
 const rotP=(s,p)=>[s.R[0]*p[0]+s.R[1]*p[1]+s.R[2]*p[2],s.R[3]*p[0]+s.R[4]*p[1]+s.R[5]*p[2],s.R[6]*p[0]+s.R[7]*p[1]+s.R[8]*p[2]];
 function spin(s,dx,dy){
